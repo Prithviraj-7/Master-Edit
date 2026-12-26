@@ -83,6 +83,7 @@ export const syncAuthenticatedUser = async (decoded: DecodedIdToken) => {
       set: {
         email,
         displayName,
+        ...(allowlisted ? { role: 'admin' } : {}),
         updatedAt: new Date(),
       },
     })

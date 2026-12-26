@@ -18,7 +18,15 @@ import {
   Edit3,
   X,
 } from 'lucide-react';
-import { auth, authFetch, logOut, signInWithGoogle } from '../lib/firebase';
+import {
+  auth,
+  authFetch,
+  consumeRedirectSignIn,
+  formatFirebaseAuthError,
+  logOut,
+  signInWithGoogle,
+  signInWithGoogleRedirect,
+} from '../lib/firebase';
 import { SERVICE_ICON_OPTIONS, ServiceIcon } from './ServiceIcon';
 import type {
   AdSlotItem,
@@ -86,6 +94,8 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
   const [authReady, setAuthReady] = useState(false);
   const [role, setRole] = useState<string | null>(null);
   const [roleChecking, setRoleChecking] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [suggestRedirect, setSuggestRedirect] = useState(false);
   const [authError, setAuthError] = useState('');
 
   const [tab, setTab] = useState<AdminTab>('overview');
@@ -153,20 +163,30 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
   }, [showToast]);
 
   useEffect(() => {
+    let active = true;
+
+    consumeRedirectSignIn().catch((err) => {
+      if (!active) return;
+      setAuthError(formatFirebaseAuthError(err));
+    });
+
     const unsub = onAuthStateChanged(auth, async (user) => {
+      if (!active) return;
       setFirebaseUser(user);
       setAuthReady(true);
-      setAuthError('');
 
       if (!user) {
         setRole(null);
+        setRoleChecking(false);
         return;
       }
 
+      setAuthError('');
       setRoleChecking(true);
       try {
         const res = await authFetch('/api/auth/me');
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (!active) return;
         if (!res.ok) {
           setRole('denied');
           setAuthError(data.error || 'Unable to verify your account.');
@@ -174,27 +194,61 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
         }
         const userRole = data.user?.role || 'viewer';
         setRole(userRole);
+        setSuggestRedirect(false);
         if (userRole === 'admin') {
           await loadOverview();
         }
-      } catch {
+      } catch (err) {
+        if (!active) return;
         setRole('denied');
-        setAuthError('Could not verify administrator permissions.');
+        setAuthError(
+          err instanceof Error
+            ? err.message
+            : 'Could not verify administrator permissions.',
+        );
       } finally {
-        setRoleChecking(false);
+        if (active) setRoleChecking(false);
       }
     });
-    return () => unsub();
+
+    return () => {
+      active = false;
+      unsub();
+    };
   }, [loadOverview]);
 
   async function handleGoogleSignIn() {
+    if (signingIn) return;
     setAuthError('');
+    setSigningIn(true);
     try {
       await signInWithGoogle();
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Sign-in was cancelled or failed.';
-      setAuthError(message);
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        setSuggestRedirect(true);
+      }
+      setAuthError(formatFirebaseAuthError(err));
+    } finally {
+      setSigningIn(false);
+    }
+  }
+
+  async function handleGoogleRedirectSignIn() {
+    if (signingIn) return;
+    setAuthError('');
+    setSigningIn(true);
+    try {
+      await signInWithGoogleRedirect();
+    } catch (err) {
+      setAuthError(formatFirebaseAuthError(err));
+      setSigningIn(false);
     }
   }
 
@@ -500,10 +554,24 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
 
           <button
             type="button"
+            disabled={signingIn}
             onClick={handleGoogleSignIn}
-            className="mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-violet-500"
+            className="mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Sign in with Google
+            {signingIn ? 'Signing in...' : 'Sign in with Google'}
+          </button>
+
+          <button
+            type="button"
+            disabled={signingIn}
+            onClick={handleGoogleRedirectSignIn}
+            className={`mt-2.5 flex h-10 w-full items-center justify-center rounded-lg border px-4 text-xs font-medium transition-colors disabled:opacity-60 ${
+              suggestRedirect
+                ? 'border-sky-400/50 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25'
+                : 'border-white/12 bg-white/[0.03] text-zinc-300 hover:bg-white/[0.08] hover:text-white'
+            }`}
+          >
+            Popup blocked? Sign in with Redirect
           </button>
 
           <button
