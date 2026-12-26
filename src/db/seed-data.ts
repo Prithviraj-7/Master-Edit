@@ -390,4 +390,16 @@ export const INITIAL_AD_SLOTS = [
     isEnabled: true,
     embedCode: '',
   },
+  {
+    slotKey: 'explore-work-banner',
+    slotNumber: 11,
+    name: 'Explore My Work Banner',
+    placementDescription:
+      'Shown in a clean, dismissible sponsored dialog with an instant Continue to Portfolio button when visitors click Explore My Work (only triggers when live ad code is added).',
+    formatLabel: 'Banner 728 × 90',
+    widthHint: 728,
+    heightHint: 90,
+    isEnabled: true,
+    embedCode: '',
+  },
 ];

@@ -559,7 +559,7 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'projects', label: 'Portfolio', icon: Film },
     { id: 'services', label: 'Services', icon: Wrench },
-    { id: 'ads', label: 'Ad Slots (10)', icon: Megaphone },
+    { id: 'ads', label: `Ad Slots (${adSlots.length || 11})`, icon: Megaphone },
     { id: 'messages', label: `Messages${unreadCount > 0 ? ` (${unreadCount})` : ''}`, icon: Inbox },
     { id: 'settings', label: 'Site Content', icon: Settings },
   ];
@@ -728,7 +728,7 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
                   </button>
                 </div>
                 <p className="mt-2 text-xs text-zinc-400">
-                  All 10 Adsterra placement slots run inside isolated sandboxed frames. Empty slots
+                  All {adSlots.length} Adsterra placement slots run inside isolated sandboxed frames. Empty slots
                   render professional placeholders until you paste your publisher codes.
                 </p>
                 <div className="mt-4 grid grid-cols-2 gap-2 text-xs">

@@ -18,6 +18,7 @@ import { AdSlotBanner } from './components/AdSlotBanner';
 import { ServiceIcon } from './components/ServiceIcon';
 import { ProjectArtwork } from './components/ProjectArtwork';
 import { VideoPreviewModal } from './components/VideoPreviewModal';
+import { ExploreAdModal } from './components/ExploreAdModal';
 import { ContactSection } from './components/ContactSection';
 import { LegalPage, type LegalDocKey } from './components/LegalPage';
 import { AdminDashboard } from './components/AdminDashboard';
@@ -170,6 +171,7 @@ export default function App() {
   const [adSlots, setAdSlots] = useState<AdSlotItem[]>(FALLBACK_AD_SLOTS);
   const [activeCategory, setActiveCategory] = useState<string>('All Projects');
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const [exploreAdOpen, setExploreAdOpen] = useState(false);
   const [creatorPhotoError, setCreatorPhotoError] = useState(false);
 
   const navigate = useCallback((path: string) => {
@@ -276,6 +278,11 @@ export default function App() {
             heading={settings.heroHeading}
             subtitle={settings.heroSubtitle}
             onExploreWork={() => {
+              const exploreSlot = adSlotByKey['explore-work-banner'];
+              if (exploreSlot?.isEnabled && exploreSlot.embedCode.trim().length > 0) {
+                setExploreAdOpen(true);
+                return;
+              }
               document.getElementById('portfolio')?.scrollIntoView({ behavior: 'smooth' });
             }}
           />
@@ -772,6 +779,16 @@ export default function App() {
         <VideoPreviewModal
           project={selectedProject}
           onClose={() => setSelectedProject(null)}
+        />
+
+        <ExploreAdModal
+          open={exploreAdOpen}
+          slot={adSlotByKey['explore-work-banner']}
+          onClose={() => setExploreAdOpen(false)}
+          onContinue={() => {
+            setExploreAdOpen(false);
+            document.getElementById('portfolio')?.scrollIntoView({ behavior: 'smooth' });
+          }}
         />
       </div>
     </MotionConfig>
