@@ -1,10 +1,9 @@
 import { motion } from 'framer-motion';
-import { ArrowDownRight, MessageCircle, Play } from 'lucide-react';
+import { ArrowDownRight, Mail, Play } from 'lucide-react';
 
 interface HeroSectionProps {
   heading: string;
   subtitle: string;
-  whatsappHref: string;
   onExploreWork: () => void;
 }
 
@@ -18,7 +17,6 @@ const STUDIO_METRICS = [
 export function HeroSection({
   heading,
   subtitle,
-  whatsappHref,
   onExploreWork,
 }: HeroSectionProps) {
   return (
@@ -84,13 +82,11 @@ export function HeroSection({
               </button>
 
               <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#contact"
                 className="inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/15 bg-white/[0.04] px-6 py-3 text-sm font-semibold text-zinc-100 backdrop-blur-md transition-all duration-200 hover:border-sky-400/50 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
               >
-                <MessageCircle className="h-4 w-4 text-sky-400" aria-hidden="true" />
-                Hire Me on WhatsApp
+                <Mail className="h-4 w-4 text-sky-400" aria-hidden="true" />
+                Start a Project
               </a>
             </motion.div>
           </div>

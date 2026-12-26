@@ -6,7 +6,7 @@ import {
   Eye,
   Film,
   Instagram,
-  MessageCircle,
+  Mail,
   Play,
   Scissors,
   Sparkles,
@@ -21,7 +21,7 @@ import { VideoPreviewModal } from './components/VideoPreviewModal';
 import { ContactSection } from './components/ContactSection';
 import { LegalPage, type LegalDocKey } from './components/LegalPage';
 import { AdminDashboard } from './components/AdminDashboard';
-import { buildWhatsAppUrl, sanitizeExternalHref } from './lib/media';
+import { sanitizeExternalHref } from './lib/media';
 import {
   DEFAULT_SITE_SETTINGS,
   INITIAL_AD_SLOTS,
@@ -225,7 +225,6 @@ export default function App() {
     return projects.filter((p) => p.category === activeCategory);
   }, [activeCategory, projects]);
 
-  const whatsappHref = buildWhatsAppUrl(settings.whatsappNumber, settings.whatsappMessage);
   const instagramHref = sanitizeExternalHref(settings.instagramUrl);
 
   // Admin dashboard route
@@ -263,13 +262,12 @@ export default function App() {
       <div className="min-h-screen bg-[#080808] text-zinc-100">
         <Navbar
           brandName={settings.brandName}
-          whatsappHref={whatsappHref}
           onNavigateHome={() => navigate('/')}
         />
 
         {/* AD SLOT 1: Header Top Banner */}
         <div className="border-b border-white/[0.05] bg-[#080808] px-4 py-3 sm:px-6 lg:px-8">
-          <AdSlotBanner slot={adSlotByKey['header-top-banner']} compact />
+          <AdSlotBanner slot={adSlotByKey['header-top-banner']} />
         </div>
 
         <main>
@@ -277,7 +275,6 @@ export default function App() {
           <HeroSection
             heading={settings.heroHeading}
             subtitle={settings.heroSubtitle}
-            whatsappHref={whatsappHref}
             onExploreWork={() => {
               document.getElementById('portfolio')?.scrollIntoView({ behavior: 'smooth' });
             }}
@@ -658,13 +655,11 @@ export default function App() {
                     <Instagram className="h-4 w-4" aria-hidden="true" />
                   </a>
                   <a
-                    href={whatsappHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="WhatsApp"
+                    href={`mailto:${settings.contactEmail}`}
+                    aria-label="Email Studio"
                     className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-zinc-300 transition-colors hover:border-sky-400/50 hover:text-white"
                   >
-                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                    <Mail className="h-4 w-4" aria-hidden="true" />
                   </a>
                 </div>
               </div>
@@ -759,7 +754,7 @@ export default function App() {
 
             {/* AD SLOT 10: Footer Advertisement */}
             <div className="mt-10 border-t border-white/[0.06] pt-8">
-              <AdSlotBanner slot={adSlotByKey['footer-advertisement']} compact />
+              <AdSlotBanner slot={adSlotByKey['footer-advertisement']} />
             </div>
 
             <div className="mt-8 flex flex-col gap-2 border-t border-white/[0.06] pt-6 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
@@ -776,7 +771,6 @@ export default function App() {
 
         <VideoPreviewModal
           project={selectedProject}
-          whatsappHref={whatsappHref}
           onClose={() => setSelectedProject(null)}
         />
       </div>

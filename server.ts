@@ -248,7 +248,7 @@ async function startServer() {
     const ipHash = hashIp(clientIp);
     if (!checkContactRateLimit(ipHash)) {
       res.status(429).json({
-        error: 'Too many inquiries sent recently. Please try again in a few minutes or message us on WhatsApp.',
+        error: 'Too many inquiries sent recently. Please try again in a few minutes or email us directly.',
       });
       return;
     }

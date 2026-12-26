@@ -34,14 +34,15 @@ function buildIsolatedSrcDoc(embedCode: string): string {
 </html>`;
 }
 
-export function AdSlotBanner({ slot, className = '', compact = false }: AdSlotBannerProps) {
+export function AdSlotBanner({ slot, className = '' }: AdSlotBannerProps) {
   if (!slot || !slot.isEnabled) {
     return null;
   }
 
   const trimmedCode = (slot.embedCode || '').trim();
   const hasLiveCode = trimmedCode.length > 0;
-  const maxFrameHeight = Math.max(60, Math.min(slot.heightHint || 90, 320));
+  const targetWidth = slot.widthHint || 728;
+  const targetHeight = slot.heightHint || 90;
 
   return (
     <aside
@@ -49,35 +50,41 @@ export function AdSlotBanner({ slot, className = '', compact = false }: AdSlotBa
       data-ad-slot={slot.slotKey}
       className={`w-full ${className}`}
     >
-      <div className={`mx-auto w-full ${compact ? 'max-w-xl' : 'max-w-5xl'}`}>
+      <div className="mx-auto w-full max-w-[728px]">
         <div className="mb-1.5 flex items-center justify-between px-1 text-[11px] tracking-wide text-zinc-500">
           <span>Advertisement</span>
-          <span className="font-mono tabular-nums text-zinc-600">{slot.formatLabel}</span>
+          <span className="font-mono tabular-nums text-zinc-600">
+            {slot.formatLabel || `${targetWidth} × ${targetHeight}`}
+          </span>
         </div>
 
         {hasLiveCode ? (
-          <div
-            className="relative flex w-full items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#0d0d11]"
-            style={{ minHeight: `${maxFrameHeight}px` }}
-          >
-            <iframe
-              title={`Sponsored ad - ${slot.name}`}
-              sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms"
-              referrerPolicy="no-referrer"
-              loading="lazy"
-              srcDoc={buildIsolatedSrcDoc(trimmedCode)}
-              className="w-full border-0"
+          <div className="relative flex w-full items-center justify-center overflow-x-auto overflow-y-hidden rounded-xl border border-white/10 bg-[#0d0d11]">
+            <div
+              className="relative w-full"
               style={{
-                height: `${maxFrameHeight}px`,
-                maxWidth: `${Math.max(slot.widthHint || 970, 320)}px`,
+                aspectRatio: `${targetWidth} / ${targetHeight}`,
+                maxWidth: `${targetWidth}px`,
+                minHeight: '60px',
               }}
-            />
+            >
+              <iframe
+                title={`Sponsored ad - ${slot.name}`}
+                sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms"
+                referrerPolicy="no-referrer"
+                loading="lazy"
+                srcDoc={buildIsolatedSrcDoc(trimmedCode)}
+                className="h-full w-full border-0"
+              />
+            </div>
           </div>
         ) : (
           <div
-            className={`relative flex w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-4 text-center ${
-              compact ? 'py-3.5' : 'py-5'
-            }`}
+            className="relative flex w-full flex-col items-center justify-center gap-0.5 overflow-hidden rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-4 text-center"
+            style={{
+              aspectRatio: `${targetWidth} / ${targetHeight}`,
+              minHeight: '64px',
+            }}
           >
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(139,92,246,0.06),transparent_70%)]" />
             <div className="relative z-10 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs font-medium text-zinc-300">
@@ -88,8 +95,14 @@ export function AdSlotBanner({ slot, className = '', compact = false }: AdSlotBa
               <span className="font-mono text-[11px] tabular-nums text-violet-300/90">
                 Slot {String(slot.slotNumber).padStart(2, '0')}
               </span>
+              <span aria-hidden="true" className="hidden text-zinc-600 sm:inline">
+                ·
+              </span>
+              <span className="hidden font-mono text-[11px] tabular-nums text-zinc-400 sm:inline">
+                {targetWidth}×{targetHeight}
+              </span>
             </div>
-            <p className="relative z-10 text-[11px] text-zinc-500">
+            <p className="relative z-10 hidden text-[11px] text-zinc-500 sm:block">
               Ready for Adsterra publisher embed code in Admin Dashboard
             </p>
           </div>

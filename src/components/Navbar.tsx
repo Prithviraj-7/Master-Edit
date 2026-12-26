@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 interface NavbarProps {
   brandName: string;
-  whatsappHref: string;
   onNavigateHome: () => void;
 }
 
@@ -16,7 +15,7 @@ const NAV_LINKS = [
   { label: 'Contact', href: '#contact' },
 ];
 
-export function Navbar({ brandName, whatsappHref, onNavigateHome }: NavbarProps) {
+export function Navbar({ brandName, onNavigateHome }: NavbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -73,9 +72,7 @@ export function Navbar({ brandName, whatsappHref, onNavigateHome }: NavbarProps)
         {/* Zone 3: Single primary action + mobile hamburger */}
         <div className="flex shrink-0 items-center gap-3">
           <a
-            href={whatsappHref}
-            target="_blank"
-            rel="noopener noreferrer"
+            href="#contact"
             className="hidden shrink-0 whitespace-nowrap rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white transition-colors duration-200 hover:bg-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 md:inline-flex"
           >
             Hire Me
@@ -116,13 +113,11 @@ export function Navbar({ brandName, whatsappHref, onNavigateHome }: NavbarProps)
                 </a>
               ))}
               <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#contact"
                 onClick={handleLinkClick}
                 className="mt-2 flex min-h-[44px] items-center justify-center rounded-lg bg-violet-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-violet-500"
               >
-                Hire Me on WhatsApp
+                Hire Me
               </a>
             </div>
           </motion.nav>

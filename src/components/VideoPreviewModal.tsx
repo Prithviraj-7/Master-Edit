@@ -7,11 +7,10 @@ import { ProjectArtwork } from './ProjectArtwork';
 
 interface VideoPreviewModalProps {
   project: ProjectItem | null;
-  whatsappHref: string;
   onClose: () => void;
 }
 
-export function VideoPreviewModal({ project, whatsappHref, onClose }: VideoPreviewModalProps) {
+export function VideoPreviewModal({ project, onClose }: VideoPreviewModalProps) {
   useEffect(() => {
     if (!project) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -122,15 +121,17 @@ export function VideoPreviewModal({ project, whatsappHref, onClose }: VideoPrevi
                 {project.summary ||
                   'Edited by MASTER EDITS with precision pacing, custom grading, and layered sound design.'}
               </p>
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+                }}
                 className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
               >
                 Request Similar Edit
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </a>
+              </button>
             </div>
           </motion.div>
         </motion.div>

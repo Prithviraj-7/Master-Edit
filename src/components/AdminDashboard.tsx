@@ -1293,32 +1293,6 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs text-zinc-400">
-                  WhatsApp Number (with country code)
-                </label>
-                <input
-                  type="text"
-                  value={settingsDraft.whatsappNumber}
-                  onChange={(e) =>
-                    setSettingsDraft({ ...settingsDraft, whatsappNumber: e.target.value })
-                  }
-                  className="h-10 w-full rounded-lg border border-white/12 bg-black/50 px-3 font-mono text-sm text-white"
-                />
-              </div>
-              <div>
-                <label className="mb-1.5 block text-xs text-zinc-400">
-                  WhatsApp Default Message
-                </label>
-                <input
-                  type="text"
-                  value={settingsDraft.whatsappMessage}
-                  onChange={(e) =>
-                    setSettingsDraft({ ...settingsDraft, whatsappMessage: e.target.value })
-                  }
-                  className="h-10 w-full rounded-lg border border-white/12 bg-black/50 px-3 text-sm text-white"
-                />
-              </div>
-              <div>
                 <label className="mb-1.5 block text-xs text-zinc-400">Instagram URL</label>
                 <input
                   type="url"

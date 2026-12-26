@@ -4,11 +4,10 @@ import {
   CheckCircle2,
   Instagram,
   Mail,
-  MessageCircle,
   Send,
 } from 'lucide-react';
 import type { SiteSettingsItem } from '../types';
-import { buildWhatsAppUrl, sanitizeExternalHref } from '../lib/media';
+import { sanitizeExternalHref } from '../lib/media';
 
 interface ContactSectionProps {
   settings: SiteSettingsItem;
@@ -41,7 +40,6 @@ export function ContactSection({ settings, serviceTitles }: ContactSectionProps)
 
   const projectOptions =
     serviceTitles.length > 0 ? serviceTitles : FALLBACK_PROJECT_TYPES;
-  const whatsappHref = buildWhatsAppUrl(settings.whatsappNumber, settings.whatsappMessage);
   const instagramHref = sanitizeExternalHref(settings.instagramUrl);
 
   async function handleSubmit(e: FormEvent) {
@@ -89,7 +87,7 @@ export function ContactSection({ settings, serviceTitles }: ContactSectionProps)
       setWebsite('');
       formLoadedAtRef.current = Date.now();
     } catch {
-      setError('Network error while sending your message. Please try WhatsApp or email directly.');
+      setError('Network error while sending your message. Please try emailing us directly.');
     } finally {
       setSubmitting(false);
     }
@@ -116,29 +114,11 @@ export function ContactSection({ settings, serviceTitles }: ContactSectionProps)
               </h2>
               <p className="mt-4 max-w-md text-base leading-relaxed text-zinc-400">
                 Tell us about your footage, campaign goals, and turnaround window. We respond
-                quickly on WhatsApp and email with a clear editing plan.
+                quickly by email with a clear editing plan.
               </p>
 
               {/* Direct channels */}
               <div className="mt-9 space-y-3">
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex items-center justify-between gap-4 rounded-xl border border-violet-500/35 bg-violet-600/12 px-5 py-4 transition-all duration-200 hover:border-violet-400 hover:bg-violet-600/20"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <MessageCircle className="h-5 w-5 text-violet-300" aria-hidden="true" />
-                    <div>
-                      <p className="text-sm font-semibold text-white">Chat on WhatsApp</p>
-                      <p className="text-xs text-zinc-400">Fastest response for new edits</p>
-                    </div>
-                  </div>
-                  <ArrowUpRight
-                    className="h-4 w-4 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white"
-                    aria-hidden="true"
-                  />
-                </a>
 
                 <a
                   href={instagramHref}

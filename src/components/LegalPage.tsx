@@ -41,7 +41,7 @@ const LEGAL_CONTENT: Record<
     sections: [
       {
         heading: 'Services & Deliverables',
-        body: 'All video editing scopes, turnaround timelines, revision rounds, aspect ratios, and pricing are confirmed in writing prior to project kickoff via email or WhatsApp.',
+        body: 'All video editing scopes, turnaround timelines, revision rounds, aspect ratios, and pricing are confirmed in writing prior to project kickoff via email.',
       },
       {
         heading: 'Client Materials & Licensing',
@@ -67,7 +67,7 @@ const LEGAL_CONTENT: Record<
       },
       {
         heading: 'External Links & Advertisements',
-        body: 'Links to third-party platforms (including WhatsApp, Instagram, YouTube, and sponsored advertisements displayed inside sandboxed slots) are provided for convenience and monetization. MASTER EDITS is not responsible for external websites or advertiser content.',
+        body: 'Links to third-party platforms (including Instagram, YouTube, and sponsored advertisements displayed inside sandboxed slots) are provided for convenience and monetization. MASTER EDITS is not responsible for external websites or advertiser content.',
       },
       {
         heading: 'Demo Showcase Items',
