@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type { SiteSettingsItem } from '../types';
 import { sanitizeExternalHref } from '../lib/media';
+import { submitContactMessage } from '../lib/supabase-data';
 
 interface ContactSectionProps {
   settings: SiteSettingsItem;
@@ -62,23 +63,14 @@ export function ContactSection({ settings, serviceTitles }: ContactSectionProps)
 
     setSubmitting(true);
     try {
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          email: email.trim(),
-          projectType,
-          message: message.trim(),
-          website,
-          formLoadedAt: formLoadedAtRef.current,
-        }),
+      await submitContactMessage({
+        name,
+        email,
+        projectType,
+        message,
+        website,
+        formLoadedAt: formLoadedAtRef.current,
       });
-      const data = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) {
-        setError(data.error || 'Unable to send your message. Please try again.');
-        return;
-      }
 
       setSubmitted(true);
       setName('');
@@ -86,8 +78,12 @@ export function ContactSection({ settings, serviceTitles }: ContactSectionProps)
       setMessage('');
       setWebsite('');
       formLoadedAtRef.current = Date.now();
-    } catch {
-      setError('Network error while sending your message. Please try emailing us directly.');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Network error while sending your message. Please try emailing us directly.',
+      );
     } finally {
       setSubmitting(false);
     }

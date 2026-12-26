@@ -81,18 +81,11 @@ export function VideoPreviewModal({ project, onClose }: VideoPreviewModalProps) 
 
             {/* Video viewport */}
             <div className="relative aspect-video w-full bg-black">
-              {parsed.kind === 'iframe' ? (
-                <iframe
-                  title={project.title}
-                  src={parsed.src}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  className="h-full w-full border-0"
-                />
-              ) : parsed.kind === 'video' ? (
+              {parsed.kind === 'video' ? (
                 <video
                   src={parsed.src}
                   controls
+                  controlsList="nodownload"
                   autoPlay
                   playsInline
                   poster={project.thumbnailUrl || undefined}
@@ -104,11 +97,12 @@ export function VideoPreviewModal({ project, onClose }: VideoPreviewModalProps) 
                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/55 px-6 text-center backdrop-blur-[2px]">
                     <Film className="mb-3 h-10 w-10 text-violet-300" aria-hidden="true" />
                     <p className="text-sm font-medium text-white">
-                      Video preview URL ready to connect
+                      In-page video preview ready
                     </p>
                     <p className="mt-1 max-w-md text-xs text-zinc-400">
-                      Add a YouTube, Vimeo, or direct MP4 URL for this project inside the Admin
-                      Dashboard to enable embedded playback.
+                      Add a direct MP4, WebM, or OGG video URL for this project inside the
+                      Admin Dashboard. Videos play directly here without redirecting to
+                      social media or WhatsApp.
                     </p>
                   </div>
                 </div>

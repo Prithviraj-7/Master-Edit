@@ -11,8 +11,8 @@ export const DEFAULT_SITE_SETTINGS = {
   creatorPhotoUrl: '/src/assets/images/creator_portrait_1798206114409.jpg',
   contactHeading: "LET'S CREATE SOMETHING AMAZING",
   contactEmail: 'hello@masteredits.studio',
-  whatsappNumber: '919876543210',
-  whatsappMessage: 'Hi MASTER EDITS, I would like to discuss a video editing project.',
+  whatsappNumber: '',
+  whatsappMessage: '',
   instagramUrl: 'https://instagram.com/masteredits.studio',
   youtubeUrl: 'https://youtube.com/@mastereditsstudio',
   twitterUrl: 'https://x.com/mastereditsstudio',
@@ -106,7 +106,7 @@ export const INITIAL_PROJECTS = [
     summary:
       'High-tempo automotive launch reel featuring beat-synced speed ramps, wet-asphalt color grading, and layered engine foley.',
     thumbnailUrl: '/src/assets/images/portfolio_reel_urban_1798206115689.jpg',
-    videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    videoUrl: '',
     visualTheme: 'violet-cinema',
     aspectRatio: '4:3',
     isFeatured: true,
@@ -121,7 +121,7 @@ export const INITIAL_PROJECTS = [
     summary:
       'Macro commercial cut highlighting brushed metal finishes and bass resonance with precision water-ripple visual rhythm.',
     thumbnailUrl: '/src/assets/images/portfolio_product_audio_1798206113646.jpg',
-    videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    videoUrl: '',
     visualTheme: 'cobalt-pulse',
     aspectRatio: '4:3',
     isFeatured: true,
@@ -136,7 +136,7 @@ export const INITIAL_PROJECTS = [
     summary:
       'Scroll-stopping paid social creative pairing atmospheric product drops with crisp benefit typography and triple-hook testing.',
     thumbnailUrl: '/src/assets/images/portfolio_ugc_sneaker_1798206115279.jpg',
-    videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    videoUrl: '',
     visualTheme: 'indigo-motion',
     aspectRatio: '4:3',
     isFeatured: true,
@@ -151,7 +151,7 @@ export const INITIAL_PROJECTS = [
     summary:
       'Luxury brand film cut with deliberate macro pacing, sapphire glare flares, and theatrical sub-bass sound architecture.',
     thumbnailUrl: '/src/assets/images/portfolio_cinema_watch_1798206115439.jpg',
-    videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    videoUrl: '',
     visualTheme: 'steel-blue',
     aspectRatio: '4:3',
     isFeatured: true,
@@ -166,7 +166,7 @@ export const INITIAL_PROJECTS = [
     summary:
       'Custom typography choreography, seamless geometric wipes, and clean UI callout animations built for a Series B launch.',
     thumbnailUrl: '',
-    videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    videoUrl: '',
     visualTheme: 'kinetic-grid',
     aspectRatio: '4:3',
     isFeatured: false,
@@ -181,7 +181,7 @@ export const INITIAL_PROJECTS = [
     summary:
       'Editorial talking-head reel enhanced with tactile paper textures, micro zoom emphasis, and bespoke caption timing.',
     thumbnailUrl: '',
-    videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    videoUrl: '',
     visualTheme: 'waveform-purple',
     aspectRatio: '4:3',
     isFeatured: false,
@@ -196,7 +196,7 @@ export const INITIAL_PROJECTS = [
     summary:
       'Six high-converting vertical ad variants combining genuine customer testimonials with crisp macro texture inserts.',
     thumbnailUrl: '',
-    videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    videoUrl: '',
     visualTheme: 'aurora-glass',
     aspectRatio: '4:3',
     isFeatured: false,
@@ -211,7 +211,7 @@ export const INITIAL_PROJECTS = [
     summary:
       'Sweeping aerial documentary cut shaped around natural wind swells, film halation, and slow-build orchestral pacing.',
     thumbnailUrl: '',
-    videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    videoUrl: '',
     visualTheme: 'horizon-blue',
     aspectRatio: '4:3',
     isFeatured: false,
@@ -226,7 +226,7 @@ export const INITIAL_PROJECTS = [
     summary:
       'Rhythmic tabletop commercial edit cutting steam plumes, crema pours, and acoustic cup clinks on tight percussion hits.',
     thumbnailUrl: '',
-    videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    videoUrl: '',
     visualTheme: 'obsidian-chrome',
     aspectRatio: '4:3',
     isFeatured: false,
@@ -241,7 +241,7 @@ export const INITIAL_PROJECTS = [
     summary:
       'Large-format LED stage title sequence featuring rhythmic vector timelines, strobe timing, and dimensional typography.',
     thumbnailUrl: '',
-    videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    videoUrl: '',
     visualTheme: 'spectrum-lines',
     aspectRatio: '4:3',
     isFeatured: false,
@@ -256,7 +256,7 @@ export const INITIAL_PROJECTS = [
     summary:
       'Whip-pan match-cut travel reel blending rain reflections, signage typography, and tight glitch-free tempo drops.',
     thumbnailUrl: '',
-    videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    videoUrl: '',
     visualTheme: 'prism-night',
     aspectRatio: '4:3',
     isFeatured: false,
@@ -271,7 +271,7 @@ export const INITIAL_PROJECTS = [
     summary:
       'Multi-camera conference recap weaving keynote soundbites with atmospheric crowd B-roll and clean lower-third titles.',
     thumbnailUrl: '',
-    videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    videoUrl: '',
     visualTheme: 'timeline-slate',
     aspectRatio: '4:3',
     isFeatured: false,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import type { User } from '@supabase/supabase-js';
 import {
   ArrowLeft,
   Check,
@@ -18,13 +18,22 @@ import {
   Edit3,
   X,
 } from 'lucide-react';
+import { formatSupabaseAuthError, supabase } from '../lib/supabase';
 import {
-  auth,
-  authFetch,
-  formatFirebaseAuthError,
-  logOut,
-  signInWithGoogle,
-} from '../lib/firebase';
+  checkIsCurrentUserAdmin,
+  createProject,
+  createService,
+  deleteMessage,
+  deleteProject,
+  deleteService,
+  fetchAdminOverview,
+  updateAdSlot,
+  updateMessageStatus,
+  updateProject,
+  updateService,
+  updateSiteSettings,
+  uploadMediaImage,
+} from '../lib/supabase-data';
 import { SERVICE_ICON_OPTIONS, ServiceIcon } from './ServiceIcon';
 import type {
   AdSlotItem,
@@ -88,12 +97,14 @@ const EMPTY_SERVICE_FORM = {
 };
 
 export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardProps) {
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [adminUser, setAdminUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [role, setRole] = useState<string | null>(null);
   const [roleChecking, setRoleChecking] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
 
   const [tab, setTab] = useState<AdminTab>('overview');
   const [loadingData, setLoadingData] = useState(false);
@@ -135,11 +146,7 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
   const loadOverview = useCallback(async () => {
     setLoadingData(true);
     try {
-      const res = await authFetch('/api/admin/overview');
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Could not load dashboard data.');
-      }
+      const data = await fetchAdminOverview();
       setProjects(data.projects || []);
       setServices(data.services || []);
       setAdSlots(data.adSlots || []);
@@ -159,12 +166,10 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
     }
   }, [showToast]);
 
-  useEffect(() => {
-    let active = true;
-
-    const unsub = onAuthStateChanged(auth, async (user) => {
-      if (!active) return;
-      setFirebaseUser(user);
+  const verifyUserSession = useCallback(
+    async (user: User | null, isActive: () => boolean) => {
+      if (!isActive()) return;
+      setAdminUser(user);
       setAuthReady(true);
 
       if (!user) {
@@ -176,21 +181,15 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
       setAuthError('');
       setRoleChecking(true);
       try {
-        const res = await authFetch('/api/auth/me');
-        const data = await res.json().catch(() => ({}));
-        if (!active) return;
-        if (!res.ok) {
-          setRole('denied');
-          setAuthError(data.error || 'Unable to verify your account.');
-          return;
-        }
-        const userRole = data.user?.role || 'viewer';
+        const isAdmin = await checkIsCurrentUserAdmin();
+        if (!isActive()) return;
+        const userRole = isAdmin ? 'admin' : 'viewer';
         setRole(userRole);
         if (userRole === 'admin') {
           await loadOverview();
         }
       } catch (err) {
-        if (!active) return;
+        if (!isActive()) return;
         setRole('denied');
         setAuthError(
           err instanceof Error
@@ -198,41 +197,75 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
             : 'Could not verify administrator permissions.',
         );
       } finally {
-        if (active) setRoleChecking(false);
+        if (isActive()) setRoleChecking(false);
       }
+    },
+    [loadOverview],
+  );
+
+  useEffect(() => {
+    let active = true;
+    const isActive = () => active;
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        verifyUserSession(data.session?.user ?? null, isActive);
+      })
+      .catch(() => {
+        if (!active) return;
+        setAdminUser(null);
+        setAuthReady(true);
+      });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      verifyUserSession(session?.user ?? null, isActive);
     });
 
     return () => {
       active = false;
-      unsub();
+      listener.subscription.unsubscribe();
     };
-  }, [loadOverview]);
+  }, [verifyUserSession]);
 
-  async function handleGoogleSignIn() {
+  async function handleEmailSignIn(e: FormEvent) {
+    e.preventDefault();
     if (signingIn) return;
     setAuthError('');
+
+    const email = loginEmail.trim();
+    if (!email || !loginPassword) {
+      setAuthError('Please enter both your admin email and password.');
+      return;
+    }
+
     setSigningIn(true);
     try {
-      await signInWithGoogle();
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password: loginPassword,
+      });
+      if (error) {
+        setAuthError(formatSupabaseAuthError(error));
+      } else {
+        setLoginPassword('');
+      }
     } catch (err) {
-      setAuthError(formatFirebaseAuthError(err));
+      setAuthError(formatSupabaseAuthError(err));
     } finally {
       setSigningIn(false);
     }
   }
 
+  async function handleSignOut() {
+    await supabase.auth.signOut();
+    setAdminUser(null);
+    setRole(null);
+    setAuthError('');
+  }
+
   async function uploadImageFile(file: File): Promise<string> {
-    const formData = new FormData();
-    formData.append('file', file);
-    const res = await authFetch('/api/admin/upload', {
-      method: 'POST',
-      body: formData,
-    });
-    const data = await res.json();
-    if (!res.ok || !data.url) {
-      throw new Error(data.error || 'Image upload failed.');
-    }
-    return data.url as string;
+    return uploadMediaImage(file);
   }
 
   async function handleThumbnailUpload(e: ChangeEvent<HTMLInputElement>) {
@@ -298,16 +331,11 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
   async function handleSaveProject(e: FormEvent) {
     e.preventDefault();
     try {
-      const url = editingProjectId
-        ? `/api/admin/projects/${editingProjectId}`
-        : '/api/admin/projects';
-      const method = editingProjectId ? 'PUT' : 'POST';
-      const res = await authFetch(url, {
-        method,
-        body: JSON.stringify(projectForm),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not save project.');
+      if (editingProjectId) {
+        await updateProject(editingProjectId, projectForm);
+      } else {
+        await createProject(projectForm);
+      }
       setProjectModalOpen(false);
       await loadOverview();
       onDataUpdated();
@@ -319,9 +347,7 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
 
   async function handleDeleteProject(id: number) {
     try {
-      const res = await authFetch(`/api/admin/projects/${id}`, { method: 'DELETE' });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not delete project.');
+      await deleteProject(id);
       await loadOverview();
       onDataUpdated();
       showToast('success', 'Project deleted.');
@@ -356,16 +382,11 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
   async function handleSaveService(e: FormEvent) {
     e.preventDefault();
     try {
-      const url = editingServiceId
-        ? `/api/admin/services/${editingServiceId}`
-        : '/api/admin/services';
-      const method = editingServiceId ? 'PUT' : 'POST';
-      const res = await authFetch(url, {
-        method,
-        body: JSON.stringify(serviceForm),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not save service.');
+      if (editingServiceId) {
+        await updateService(editingServiceId, serviceForm);
+      } else {
+        await createService(serviceForm);
+      }
       setServiceModalOpen(false);
       await loadOverview();
       onDataUpdated();
@@ -377,9 +398,7 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
 
   async function handleDeleteService(id: number) {
     try {
-      const res = await authFetch(`/api/admin/services/${id}`, { method: 'DELETE' });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not delete service.');
+      await deleteService(id);
       await loadOverview();
       onDataUpdated();
       showToast('success', 'Service deleted.');
@@ -394,23 +413,18 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
     if (!draft) return;
     setSavingSlotId(id);
     try {
-      const res = await authFetch(`/api/admin/ad-slots/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify({
-          name: draft.name,
-          placementDescription: draft.placementDescription,
-          formatLabel: draft.formatLabel,
-          widthHint: Number(draft.widthHint) || 728,
-          heightHint: Number(draft.heightHint) || 90,
-          isEnabled: draft.isEnabled,
-          embedCode: draft.embedCode,
-          adLinkUrl: draft.adLinkUrl || '',
-        }),
+      const updated = await updateAdSlot(id, {
+        name: draft.name,
+        placementDescription: draft.placementDescription,
+        formatLabel: draft.formatLabel,
+        widthHint: Number(draft.widthHint) || 728,
+        heightHint: Number(draft.heightHint) || 90,
+        isEnabled: draft.isEnabled,
+        embedCode: draft.embedCode,
+        adLinkUrl: draft.adLinkUrl || '',
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not save ad slot.');
-      setAdSlots((prev) => prev.map((s) => (s.id === id ? data.adSlot : s)));
-      setAdDrafts((prev) => ({ ...prev, [id]: data.adSlot }));
+      setAdSlots((prev) => prev.map((s) => (s.id === id ? updated : s)));
+      setAdDrafts((prev) => ({ ...prev, [id]: updated }));
       onDataUpdated();
       showToast('success', `${draft.name} saved.`);
     } catch (err) {
@@ -423,12 +437,7 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
   // Contact Message handlers
   async function handleUpdateMessageStatus(id: number, status: string) {
     try {
-      const res = await authFetch(`/api/admin/messages/${id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not update status.');
+      await updateMessageStatus(id, status);
       setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, status } : m)));
       showToast('success', `Marked as ${status}.`);
     } catch (err) {
@@ -438,9 +447,7 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
 
   async function handleDeleteMessage(id: number) {
     try {
-      const res = await authFetch(`/api/admin/messages/${id}`, { method: 'DELETE' });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not delete message.');
+      await deleteMessage(id);
       setMessages((prev) => prev.filter((m) => m.id !== id));
       showToast('success', 'Inquiry deleted.');
     } catch (err) {
@@ -454,32 +461,27 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
     if (!settingsDraft) return;
     setSavingSettings(true);
     try {
-      const res = await authFetch('/api/admin/settings', {
-        method: 'PUT',
-        body: JSON.stringify({
-          brandName: settingsDraft.brandName,
-          heroHeading: settingsDraft.heroHeading,
-          heroSubtitle: settingsDraft.heroSubtitle,
-          aboutHeading: settingsDraft.aboutHeading,
-          aboutDescription: settingsDraft.aboutDescription,
-          creatorName: settingsDraft.creatorName,
-          creatorRole: settingsDraft.creatorRole,
-          creatorPhotoUrl: settingsDraft.creatorPhotoUrl,
-          contactHeading: settingsDraft.contactHeading,
-          contactEmail: settingsDraft.contactEmail,
-          whatsappNumber: settingsDraft.whatsappNumber,
-          whatsappMessage: settingsDraft.whatsappMessage,
-          instagramUrl: settingsDraft.instagramUrl,
-          youtubeUrl: settingsDraft.youtubeUrl,
-          twitterUrl: settingsDraft.twitterUrl,
-          footerDescription: settingsDraft.footerDescription,
-          copyrightText: settingsDraft.copyrightText,
-        }),
+      const updated = await updateSiteSettings({
+        brandName: settingsDraft.brandName,
+        heroHeading: settingsDraft.heroHeading,
+        heroSubtitle: settingsDraft.heroSubtitle,
+        aboutHeading: settingsDraft.aboutHeading,
+        aboutDescription: settingsDraft.aboutDescription,
+        creatorName: settingsDraft.creatorName,
+        creatorRole: settingsDraft.creatorRole,
+        creatorPhotoUrl: settingsDraft.creatorPhotoUrl,
+        contactHeading: settingsDraft.contactHeading,
+        contactEmail: settingsDraft.contactEmail,
+        whatsappNumber: settingsDraft.whatsappNumber,
+        whatsappMessage: settingsDraft.whatsappMessage,
+        instagramUrl: settingsDraft.instagramUrl,
+        youtubeUrl: settingsDraft.youtubeUrl,
+        twitterUrl: settingsDraft.twitterUrl,
+        footerDescription: settingsDraft.footerDescription,
+        copyrightText: settingsDraft.copyrightText,
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not save site settings.');
-      setSettings(data.settings);
-      setSettingsDraft(data.settings);
+      setSettings(updated);
+      setSettingsDraft(updated);
       onDataUpdated();
       showToast('success', 'Website content updated.');
     } catch (err) {
@@ -500,44 +502,90 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
     );
   }
 
-  if (!firebaseUser) {
+  if (!adminUser) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#080808] px-4 py-12">
-        <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#0e0e13] p-8 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-violet-600/20 text-violet-300">
-            <Lock className="h-6 w-6" aria-hidden="true" />
+        <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#0e0e13] p-8">
+          <div className="text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-violet-600/20 text-violet-300">
+              <Lock className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h1 className="mt-5 font-display text-2xl font-bold text-white">
+              MASTER EDITS Admin
+            </h1>
+            <p className="mt-2 text-sm text-zinc-400">
+              Sign in with your admin email and password to manage projects, services,
+              inquiries, and Adsterra ad placements.
+            </p>
           </div>
-          <h1 className="mt-5 font-display text-2xl font-bold text-white">
-            MASTER EDITS Admin
-          </h1>
-          <p className="mt-2 text-sm text-zinc-400">
-            Sign in with your authorized Google account to manage projects, services, inquiries,
-            and Adsterra ad placements.
-          </p>
 
           {authError && (
-            <div className="mt-4 rounded-lg border border-rose-500/35 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">
+            <div
+              role="alert"
+              className="mt-4 rounded-lg border border-rose-500/35 bg-rose-500/10 px-4 py-2.5 text-center text-xs text-rose-200"
+            >
               {authError}
             </div>
           )}
 
-          <button
-            type="button"
-            disabled={signingIn}
-            onClick={handleGoogleSignIn}
-            className="mt-6 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-violet-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {signingIn ? 'Signing in...' : 'Sign in with Google'}
-          </button>
+          <form onSubmit={handleEmailSignIn} className="mt-6 space-y-4">
+            <div>
+              <label
+                htmlFor="admin-email"
+                className="mb-1.5 block text-xs font-medium text-zinc-300"
+              >
+                Admin Email
+              </label>
+              <input
+                id="admin-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="h-11 w-full rounded-lg border border-white/12 bg-black/50 px-3.5 text-sm text-white placeholder-zinc-500 transition-colors focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+              />
+            </div>
 
-          <button
-            type="button"
-            onClick={onBackToSite}
-            className="mt-5 inline-flex items-center gap-1.5 rounded-lg border-0 bg-transparent px-3 py-1.5 text-xs font-medium text-zinc-400 shadow-none transition-colors hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Return to portfolio
-          </button>
+            <div>
+              <label
+                htmlFor="admin-password"
+                className="mb-1.5 block text-xs font-medium text-zinc-300"
+              >
+                Password
+              </label>
+              <input
+                id="admin-password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="Enter your password"
+                className="h-11 w-full rounded-lg border border-white/12 bg-black/50 px-3.5 text-sm text-white placeholder-zinc-500 transition-colors focus:border-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={signingIn}
+              className="mt-2 flex h-11 w-full items-center justify-center rounded-lg bg-violet-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {signingIn ? 'Signing in...' : 'Sign In'}
+            </button>
+          </form>
+
+          <div className="mt-5 text-center">
+            <button
+              type="button"
+              onClick={onBackToSite}
+              className="inline-flex items-center gap-1.5 rounded-lg border-0 bg-transparent px-3 py-1.5 text-xs font-medium text-zinc-400 shadow-none transition-colors hover:text-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Return to portfolio
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -549,7 +597,7 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
         <div className="w-full max-w-md rounded-2xl border border-white/12 bg-[#0e0e13] p-8 text-center">
           <h1 className="font-display text-xl font-bold text-white">Restricted Studio Area</h1>
           <p className="mt-2 text-sm text-zinc-400">
-            Signed in as <span className="text-zinc-200">{firebaseUser.email}</span>, which does
+            Signed in as <span className="text-zinc-200">{adminUser.email}</span>, which does
             not have administrator access.
           </p>
           {authError && (
@@ -558,7 +606,7 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
           <div className="mt-6 flex justify-center gap-3">
             <button
               type="button"
-              onClick={() => logOut()}
+              onClick={() => handleSignOut()}
               className="rounded-lg bg-white/10 px-4 py-2 text-sm font-medium text-white hover:bg-white/15"
             >
               Sign Out
@@ -613,11 +661,11 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
 
           <div className="flex items-center gap-3">
             <span className="hidden max-w-[200px] truncate text-xs text-zinc-400 md:inline">
-              {firebaseUser.email}
+              {adminUser.email}
             </span>
             <button
               type="button"
-              onClick={() => logOut()}
+              onClick={() => handleSignOut()}
               className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/12 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/10"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1520,13 +1568,13 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
 
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs text-zinc-400">
-                  Video URL (YouTube, Vimeo, or direct MP4/WebM)
+                  Direct Video URL (MP4, WebM, or OGG — no social media/WhatsApp links)
                 </label>
                 <input
                   type="url"
                   value={projectForm.videoUrl}
                   onChange={(e) => setProjectForm({ ...projectForm, videoUrl: e.target.value })}
-                  placeholder="https://youtube.com/watch?v=..."
+                  placeholder="https://your-storage-url.com/video.mp4"
                   className="h-10 w-full rounded-lg border border-white/12 bg-black/50 px-3 text-sm text-white"
                 />
               </div>

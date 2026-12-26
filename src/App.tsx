@@ -23,6 +23,7 @@ import { ContactSection } from './components/ContactSection';
 import { LegalPage, type LegalDocKey } from './components/LegalPage';
 import { AdminDashboard } from './components/AdminDashboard';
 import { sanitizeExternalHref } from './lib/media';
+import { fetchPublicBootstrap } from './lib/supabase-data';
 import {
   DEFAULT_SITE_SETTINGS,
   INITIAL_AD_SLOTS,
@@ -33,7 +34,6 @@ import {
   PORTFOLIO_CATEGORIES,
   type AdSlotItem,
   type ProjectItem,
-  type PublicBootstrapResponse,
   type ServiceItem,
   type SiteSettingsItem,
 } from './types';
@@ -188,9 +188,7 @@ export default function App() {
 
   const loadBootstrapData = useCallback(async () => {
     try {
-      const response = await fetch('/api/public/bootstrap');
-      if (!response.ok) return;
-      const data = (await response.json()) as Partial<PublicBootstrapResponse>;
+      const data = await fetchPublicBootstrap();
       if (data.settings) setSettings(data.settings);
       if (Array.isArray(data.services) && data.services.length > 0) {
         setServices(data.services);
@@ -202,7 +200,7 @@ export default function App() {
         setAdSlots(data.adSlots);
       }
     } catch {
-      // Keep clean seeded content visible while offline / during boot
+      // Keep clean seeded content visible before Supabase schema setup / offline
     }
   }, []);
 
