@@ -268,6 +268,7 @@ export async function updateAdSlot(
     heightHint: number;
     isEnabled: boolean;
     embedCode: string;
+    adLinkUrl: string;
   }>,
 ) {
   try {

@@ -381,6 +381,7 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
           heightHint: Number(draft.heightHint) || 90,
           isEnabled: draft.isEnabled,
           embedCode: draft.embedCode,
+          adLinkUrl: draft.adLinkUrl || '',
         }),
       });
       const data = await res.json();
@@ -553,7 +554,9 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
 
   const unreadCount = messages.filter((m) => m.status === 'new').length;
   const activeAdCount = adSlots.filter((s) => s.isEnabled).length;
-  const liveAdCodeCount = adSlots.filter((s) => s.isEnabled && s.embedCode.trim().length > 0).length;
+  const liveAdCodeCount = adSlots.filter(
+    (s) => s.isEnabled && (s.embedCode.trim().length > 0 || (s.adLinkUrl || '').trim().length > 0),
+  ).length;
 
   const NAV_ITEMS: Array<{ id: AdminTab; label: string; icon: typeof LayoutDashboard }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -744,12 +747,16 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
                         className={`ml-2 shrink-0 ${
                           !slot.isEnabled
                             ? 'text-zinc-600'
-                            : slot.embedCode.trim()
+                            : slot.embedCode.trim() || (slot.adLinkUrl || '').trim()
                               ? 'text-emerald-400'
                               : 'text-amber-300/80'
                         }`}
                       >
-                        {!slot.isEnabled ? 'Off' : slot.embedCode.trim() ? 'Live' : 'Ready'}
+                        {!slot.isEnabled
+                          ? 'Off'
+                          : slot.embedCode.trim() || (slot.adLinkUrl || '').trim()
+                            ? 'Live'
+                            : 'Ready'}
                       </span>
                     </div>
                   ))}
@@ -924,7 +931,8 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
             <div className="space-y-4">
               {adSlots.map((slot) => {
                 const draft = adDrafts[slot.id] || slot;
-                const hasLiveCode = draft.embedCode.trim().length > 0;
+                const hasLiveCode =
+                  draft.embedCode.trim().length > 0 || (draft.adLinkUrl || '').trim().length > 0;
                 return (
                   <div
                     key={slot.id}
@@ -1036,6 +1044,24 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
                           className="h-10 w-full rounded-lg border border-white/12 bg-black/50 px-3 font-mono text-xs tabular-nums text-white"
                         />
                       </div>
+                    </div>
+
+                    <div className="mt-4">
+                      <label className="mb-1 block text-xs text-zinc-400">
+                        Adsterra Direct Link / Ad Link URL (optional)
+                      </label>
+                      <input
+                        type="url"
+                        value={draft.adLinkUrl || ''}
+                        onChange={(e) =>
+                          setAdDrafts((prev) => ({
+                            ...prev,
+                            [slot.id]: { ...draft, adLinkUrl: e.target.value },
+                          }))
+                        }
+                        placeholder="https://... (e.g. your official Adsterra Direct Link URL)"
+                        className="h-10 w-full rounded-lg border border-white/12 bg-black/60 px-3 text-xs text-zinc-200 placeholder-zinc-600 focus:border-violet-500 focus:outline-none"
+                      />
                     </div>
 
                     <div className="mt-4">

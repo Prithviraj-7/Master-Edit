@@ -48,6 +48,7 @@ export interface AdSlotItem {
   heightHint: number;
   isEnabled: boolean;
   embedCode: string;
+  adLinkUrl: string;
   updatedAt?: string;
 }
 

@@ -279,7 +279,9 @@ export default function App() {
             subtitle={settings.heroSubtitle}
             onExploreWork={() => {
               const exploreSlot = adSlotByKey['explore-work-banner'];
-              if (exploreSlot?.isEnabled && exploreSlot.embedCode.trim().length > 0) {
+              const hasEmbed = Boolean(exploreSlot?.embedCode.trim());
+              const hasLink = Boolean((exploreSlot?.adLinkUrl || '').trim());
+              if (exploreSlot?.isEnabled && (hasEmbed || hasLink)) {
                 setExploreAdOpen(true);
                 return;
               }

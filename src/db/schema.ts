@@ -69,6 +69,7 @@ export const adSlots = pgTable('ad_slots', {
   heightHint: integer('height_hint').notNull().default(90),
   isEnabled: boolean('is_enabled').notNull().default(true),
   embedCode: text('embed_code').notNull().default(''),
+  adLinkUrl: text('ad_link_url').notNull().default(''),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 

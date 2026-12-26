@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowDownRight, X } from 'lucide-react';
+import { ArrowDownRight, ExternalLink, X } from 'lucide-react';
 import type { AdSlotItem } from '../types';
+import { sanitizeExternalHref } from '../lib/media';
 import { AdSlotBanner } from './AdSlotBanner';
 
 interface ExploreAdModalProps {
@@ -24,6 +25,12 @@ export function ExploreAdModal({ open, slot, onContinue, onClose }: ExploreAdMod
       document.body.style.overflow = '';
     };
   }, [open, onClose]);
+
+  const hasEmbedCode = Boolean(slot?.embedCode && slot.embedCode.trim().length > 0);
+  const safeAdLink = sanitizeExternalHref(slot?.adLinkUrl);
+  const hasAdLink = Boolean(
+    slot?.adLinkUrl && slot.adLinkUrl.trim().length > 0 && safeAdLink !== '#',
+  );
 
   return (
     <AnimatePresence>
@@ -51,7 +58,7 @@ export function ExploreAdModal({ open, slot, onContinue, onClose }: ExploreAdMod
               <div>
                 <p className="text-xs font-medium text-zinc-400">Sponsored Message</p>
                 <h3 className="font-display text-lg font-semibold text-white">
-                  Quick ad before you explore the portfolio
+                  Quick sponsor option before you explore the portfolio
                 </h3>
               </div>
               <button
@@ -64,7 +71,31 @@ export function ExploreAdModal({ open, slot, onContinue, onClose }: ExploreAdMod
               </button>
             </div>
 
-            <AdSlotBanner slot={slot} />
+            {hasEmbedCode && <AdSlotBanner slot={slot} />}
+
+            {hasAdLink && (
+              <div
+                className={`flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between ${
+                  hasEmbedCode ? 'mt-4' : ''
+                }`}
+              >
+                <div>
+                  <p className="text-xs text-zinc-400">Advertisement · External Link</p>
+                  <p className="mt-0.5 text-sm font-medium text-white">
+                    Open sponsored offer in a new tab
+                  </p>
+                </div>
+                <a
+                  href={safeAdLink}
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-sky-400/40 bg-sky-500/15 px-4 py-2 text-sm font-semibold text-sky-200 transition-colors hover:bg-sky-500/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                >
+                  Visit Sponsor Link
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </div>
+            )}
 
             <div className="mt-5 flex flex-col gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-xs text-zinc-500">

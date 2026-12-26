@@ -290,6 +290,7 @@ export const INITIAL_AD_SLOTS = [
     heightHint: 90,
     isEnabled: true,
     embedCode: '',
+    adLinkUrl: '',
   },
   {
     slotKey: 'below-hero-banner',
@@ -301,6 +302,7 @@ export const INITIAL_AD_SLOTS = [
     heightHint: 90,
     isEnabled: true,
     embedCode: '',
+    adLinkUrl: '',
   },
   {
     slotKey: 'between-about-services',
@@ -312,6 +314,7 @@ export const INITIAL_AD_SLOTS = [
     heightHint: 90,
     isEnabled: true,
     embedCode: '',
+    adLinkUrl: '',
   },
   {
     slotKey: 'between-services-cards',
@@ -323,6 +326,7 @@ export const INITIAL_AD_SLOTS = [
     heightHint: 90,
     isEnabled: true,
     embedCode: '',
+    adLinkUrl: '',
   },
   {
     slotKey: 'before-portfolio-section',
@@ -334,6 +338,7 @@ export const INITIAL_AD_SLOTS = [
     heightHint: 90,
     isEnabled: true,
     embedCode: '',
+    adLinkUrl: '',
   },
   {
     slotKey: 'between-portfolio-projects',
@@ -345,6 +350,7 @@ export const INITIAL_AD_SLOTS = [
     heightHint: 90,
     isEnabled: true,
     embedCode: '',
+    adLinkUrl: '',
   },
   {
     slotKey: 'below-portfolio-section',
@@ -356,6 +362,7 @@ export const INITIAL_AD_SLOTS = [
     heightHint: 90,
     isEnabled: true,
     embedCode: '',
+    adLinkUrl: '',
   },
   {
     slotKey: 'between-why-contact',
@@ -367,6 +374,7 @@ export const INITIAL_AD_SLOTS = [
     heightHint: 90,
     isEnabled: true,
     embedCode: '',
+    adLinkUrl: '',
   },
   {
     slotKey: 'above-footer-banner',
@@ -378,6 +386,7 @@ export const INITIAL_AD_SLOTS = [
     heightHint: 90,
     isEnabled: true,
     embedCode: '',
+    adLinkUrl: '',
   },
   {
     slotKey: 'footer-advertisement',
@@ -389,6 +398,7 @@ export const INITIAL_AD_SLOTS = [
     heightHint: 90,
     isEnabled: true,
     embedCode: '',
+    adLinkUrl: '',
   },
   {
     slotKey: 'explore-work-banner',
@@ -401,5 +411,6 @@ export const INITIAL_AD_SLOTS = [
     heightHint: 90,
     isEnabled: true,
     embedCode: '',
+    adLinkUrl: '',
   },
 ];

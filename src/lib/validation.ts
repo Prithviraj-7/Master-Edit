@@ -63,6 +63,7 @@ export const adSlotUpdateSchema = z.object({
   heightHint: z.number().int().min(50).max(900).optional(),
   isEnabled: z.boolean().optional(),
   embedCode: z.string().max(15000).optional(),
+  adLinkUrl: safeUrlSchema.optional(),
 });
 
 export const siteSettingsUpdateSchema = z.object({
