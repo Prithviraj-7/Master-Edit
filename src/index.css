@@ -81,6 +81,11 @@
   animation: playheadSweep 12s linear infinite;
 }
 
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 680px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee-slow,
   .animate-playhead {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
 import {
   ArrowUpRight,
@@ -17,13 +17,23 @@ import { HeroSection } from './components/HeroSection';
 import { AdSlotBanner } from './components/AdSlotBanner';
 import { ServiceIcon } from './components/ServiceIcon';
 import { ProjectArtwork } from './components/ProjectArtwork';
-import { VideoPreviewModal } from './components/VideoPreviewModal';
-import { ExploreAdModal } from './components/ExploreAdModal';
 import { ContactSection } from './components/ContactSection';
-import { LegalPage, type LegalDocKey } from './components/LegalPage';
-import { AdminDashboard } from './components/AdminDashboard';
+import type { LegalDocKey } from './components/LegalPage';
 import { sanitizeExternalHref } from './lib/media';
 import { fetchPublicBootstrap } from './lib/supabase-data';
+
+const AdminDashboard = lazy(() =>
+  import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard })),
+);
+const LegalPage = lazy(() =>
+  import('./components/LegalPage').then((m) => ({ default: m.LegalPage })),
+);
+const VideoPreviewModal = lazy(() =>
+  import('./components/VideoPreviewModal').then((m) => ({ default: m.VideoPreviewModal })),
+);
+const ExploreAdModal = lazy(() =>
+  import('./components/ExploreAdModal').then((m) => ({ default: m.ExploreAdModal })),
+);
 import {
   DEFAULT_SITE_SETTINGS,
   INITIAL_AD_SLOTS,
@@ -50,6 +60,26 @@ function resolveRoute(pathname: string): AppRoute {
   if (clean === '/terms') return { view: 'legal', doc: 'terms' };
   if (clean === '/disclaimer') return { view: 'legal', doc: 'disclaimer' };
   return { view: 'home' };
+}
+
+const BOOTSTRAP_CACHE_KEY = 'master_edits_bootstrap_v1';
+
+interface CachedBootstrap {
+  settings?: SiteSettingsItem;
+  services?: ServiceItem[];
+  projects?: ProjectItem[];
+  adSlots?: AdSlotItem[];
+}
+
+function readCachedBootstrap(): CachedBootstrap | null {
+  try {
+    const raw = window.localStorage.getItem(BOOTSTRAP_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedBootstrap;
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
 const FALLBACK_SETTINGS: SiteSettingsItem = { ...DEFAULT_SITE_SETTINGS };
@@ -164,11 +194,20 @@ function ProjectCard({
 }
 
 export default function App() {
+  const cached = useMemo(() => readCachedBootstrap(), []);
   const [route, setRoute] = useState<AppRoute>(() => resolveRoute(window.location.pathname));
-  const [settings, setSettings] = useState<SiteSettingsItem>(FALLBACK_SETTINGS);
-  const [services, setServices] = useState<ServiceItem[]>(FALLBACK_SERVICES);
-  const [projects, setProjects] = useState<ProjectItem[]>(FALLBACK_PROJECTS);
-  const [adSlots, setAdSlots] = useState<AdSlotItem[]>(FALLBACK_AD_SLOTS);
+  const [settings, setSettings] = useState<SiteSettingsItem>(
+    cached?.settings || FALLBACK_SETTINGS,
+  );
+  const [services, setServices] = useState<ServiceItem[]>(
+    cached?.services?.length ? cached.services : FALLBACK_SERVICES,
+  );
+  const [projects, setProjects] = useState<ProjectItem[]>(
+    cached?.projects?.length ? cached.projects : FALLBACK_PROJECTS,
+  );
+  const [adSlots, setAdSlots] = useState<AdSlotItem[]>(
+    cached?.adSlots?.length ? cached.adSlots : FALLBACK_AD_SLOTS,
+  );
   const [activeCategory, setActiveCategory] = useState<string>('All Projects');
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [exploreAdOpen, setExploreAdOpen] = useState(false);
@@ -199,8 +238,13 @@ export default function App() {
       if (Array.isArray(data.adSlots) && data.adSlots.length > 0) {
         setAdSlots(data.adSlots);
       }
+      try {
+        window.localStorage.setItem(BOOTSTRAP_CACHE_KEY, JSON.stringify(data));
+      } catch {
+        // Ignore storage quota errors
+      }
     } catch {
-      // Keep clean seeded content visible before Supabase schema setup / offline
+      // Keep clean seeded / cached content visible before Supabase schema setup / offline
     }
   }, []);
 
@@ -227,27 +271,43 @@ export default function App() {
 
   const instagramHref = sanitizeExternalHref(settings.instagramUrl);
 
-  // Admin dashboard route
+  // Admin dashboard route (lazy-loaded so homepage stays lightweight)
   if (route.view === 'admin') {
     return (
-      <AdminDashboard
-        onBackToSite={() => navigate('/')}
-        onDataUpdated={() => {
-          loadBootstrapData();
-        }}
-      />
+      <Suspense
+        fallback={
+          <div className="flex min-h-screen items-center justify-center bg-[#080808] text-sm text-zinc-400">
+            Loading studio console...
+          </div>
+        }
+      >
+        <AdminDashboard
+          onBackToSite={() => navigate('/')}
+          onDataUpdated={() => {
+            loadBootstrapData();
+          }}
+        />
+      </Suspense>
     );
   }
 
-  // Legal pages route
+  // Legal pages route (lazy-loaded)
   if (route.view === 'legal') {
     return (
-      <LegalPage
-        docKey={route.doc}
-        brandName={settings.brandName}
-        contactEmail={settings.contactEmail}
-        onBack={() => navigate('/')}
-      />
+      <Suspense
+        fallback={
+          <div className="flex min-h-screen items-center justify-center bg-[#080808] text-sm text-zinc-400">
+            Loading page...
+          </div>
+        }
+      >
+        <LegalPage
+          docKey={route.doc}
+          brandName={settings.brandName}
+          contactEmail={settings.contactEmail}
+          onBack={() => navigate('/')}
+        />
+      </Suspense>
     );
   }
 
@@ -310,6 +370,7 @@ export default function App() {
                         src={settings.creatorPhotoUrl}
                         alt={`${settings.creatorName} – ${settings.creatorRole}`}
                         loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         onError={() => setCreatorPhotoError(true)}
                         className="h-full w-full object-cover object-top"
@@ -386,7 +447,7 @@ export default function App() {
           </div>
 
           {/* SERVICES SECTION */}
-          <section id="services" className="relative py-16 sm:py-24">
+          <section id="services" className="cv-auto relative py-16 sm:py-24">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div className="max-w-2xl">
                 <p className="text-sm font-medium text-sky-400">Editing Capabilities</p>
@@ -488,7 +549,7 @@ export default function App() {
           {/* PORTFOLIO GALLERY SECTION */}
           <section
             id="portfolio"
-            className="border-y border-white/[0.06] bg-[#0a0a0e] py-20 sm:py-24"
+            className="cv-auto border-y border-white/[0.06] bg-[#0a0a0e] py-20 sm:py-24"
           >
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -776,20 +837,28 @@ export default function App() {
           </div>
         </footer>
 
-        <VideoPreviewModal
-          project={selectedProject}
-          onClose={() => setSelectedProject(null)}
-        />
+        {selectedProject && (
+          <Suspense fallback={null}>
+            <VideoPreviewModal
+              project={selectedProject}
+              onClose={() => setSelectedProject(null)}
+            />
+          </Suspense>
+        )}
 
-        <ExploreAdModal
-          open={exploreAdOpen}
-          slot={adSlotByKey['explore-work-banner']}
-          onClose={() => setExploreAdOpen(false)}
-          onContinue={() => {
-            setExploreAdOpen(false);
-            document.getElementById('portfolio')?.scrollIntoView({ behavior: 'smooth' });
-          }}
-        />
+        {exploreAdOpen && (
+          <Suspense fallback={null}>
+            <ExploreAdModal
+              open={exploreAdOpen}
+              slot={adSlotByKey['explore-work-banner']}
+              onClose={() => setExploreAdOpen(false)}
+              onContinue={() => {
+                setExploreAdOpen(false);
+                document.getElementById('portfolio')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+            />
+          </Suspense>
+        )}
       </div>
     </MotionConfig>
   );

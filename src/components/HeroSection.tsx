@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { ArrowDownRight, Mail, Play } from 'lucide-react';
+import heroSuiteImg from '../assets/images/hero_editing_suite_1798206114577.jpg';
 
 interface HeroSectionProps {
   heading: string;
@@ -39,39 +40,19 @@ export function HeroSection({
         <div className="grid items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left column */}
           <div className="flex flex-col justify-center lg:col-span-6">
-            <motion.p
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-              className="text-sm font-medium tracking-wide text-violet-300"
-            >
+            <p className="text-sm font-medium tracking-wide text-violet-300">
               Creative Post-Production Studio
-            </motion.p>
+            </p>
 
-            <motion.h1
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-              className="text-balance mt-4 font-display text-[clamp(2.35rem,4.4vw,3.9rem)] font-bold leading-[1.06] tracking-tight text-white"
-            >
+            <h1 className="text-balance mt-4 font-display text-[clamp(2.35rem,4.4vw,3.9rem)] font-bold leading-[1.06] tracking-tight text-white">
               {heading}
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-5 max-w-xl text-base leading-relaxed text-zinc-400 sm:text-lg"
-            >
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-400 sm:text-lg">
               {subtitle}
-            </motion.p>
+            </p>
 
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-8 flex flex-wrap items-center gap-3.5"
-            >
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <button
                 type="button"
                 onClick={onExploreWork}
@@ -88,20 +69,22 @@ export function HeroSection({
                 <Mail className="h-4 w-4 text-sky-400" aria-hidden="true" />
                 Start a Project
               </a>
-            </motion.div>
+            </div>
           </div>
 
           {/* Right column: Editing Suite Visual + Animated Timeline */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.98 }}
+            initial={{ opacity: 0.92, scale: 0.99 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.65, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="flex flex-col lg:col-span-6"
           >
             <div className="relative flex min-h-[290px] flex-1 flex-col justify-end overflow-hidden rounded-2xl border border-white/12 bg-[#0e0e13] shadow-[0_0_80px_-24px_rgba(139,92,246,0.35)] sm:min-h-[380px]">
               <img
-                src="/src/assets/images/hero_editing_suite_1798206114577.jpg"
+                src={heroSuiteImg}
                 alt="Dark cinematic color grading and video editing suite at MASTER EDITS"
+                fetchPriority="high"
+                decoding="sync"
                 referrerPolicy="no-referrer"
                 className="absolute inset-0 h-full w-full object-cover object-center"
               />

@@ -115,6 +115,7 @@ export function ProjectArtwork({ project, className = '' }: ProjectArtworkProps)
           src={project.thumbnailUrl}
           alt={`${project.title} – ${project.category} video edit by MASTER EDITS`}
           loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setImageFailed(true)}
           className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
