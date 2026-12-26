@@ -3,11 +3,9 @@ import {
   browserLocalPersistence,
   browserSessionPersistence,
   getAuth,
-  getRedirectResult,
   GoogleAuthProvider,
   setPersistence,
   signInWithPopup,
-  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -27,16 +25,6 @@ export const signInWithGoogle = async () => {
   return signInWithPopup(auth, googleAuthProvider);
 };
 
-export const signInWithGoogleRedirect = async () => {
-  await persistenceReady;
-  return signInWithRedirect(auth, googleAuthProvider);
-};
-
-export const consumeRedirectSignIn = async () => {
-  await persistenceReady;
-  return getRedirectResult(auth);
-};
-
 export const logOut = () => signOut(auth);
 
 export function formatFirebaseAuthError(error: unknown): string {
@@ -48,17 +36,17 @@ export function formatFirebaseAuthError(error: unknown): string {
 
   switch (code) {
     case 'auth/popup-blocked':
-      return 'Your browser blocked the Google sign-in popup. Allow popups or use Redirect Sign-In below.';
+      return 'Your browser blocked the Google sign-in popup. Please allow popups for this site and click Sign in with Google again.';
     case 'auth/popup-closed-by-user':
       return 'Sign-in window was closed before completing login. Please try again.';
     case 'auth/cancelled-popup-request':
       return 'A previous sign-in window was cancelled. Click Sign in with Google once to try again.';
     case 'auth/unauthorized-domain':
-      return `This domain (${host}) is not yet authorized in Firebase Authentication. Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains, then retry.`;
+      return `This domain (${host}) is not authorized in Firebase Authentication. Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains, then refresh and try again.`;
     case 'auth/network-request-failed':
       return 'Network error contacting Google Sign-In. Please check your internet connection and retry.';
     case 'auth/operation-not-supported-in-this-environment':
-      return 'Popup sign-in is not supported in this browser view. Try Redirect Sign-In below.';
+      return 'Google sign-in popup is not supported in this browser view. Please open the site in Chrome, Safari, or Edge and try again.';
     case 'auth/web-storage-unsupported':
       return 'Browser storage/cookies are disabled. Please enable cookies for this site and try again.';
     default:
