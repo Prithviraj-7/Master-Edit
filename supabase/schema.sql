@@ -1,14 +1,13 @@
 -- ============================================================================
--- MASTER EDITS — Complete Supabase PostgreSQL Schema, RLS, Storage & Seed Data
--- No social media / YouTube / WhatsApp redirects on portfolio project clicks
--- Run this entire script inside: Supabase Dashboard -> SQL Editor -> Run
--- Safe to run on a brand-new project OR re-run to clean existing rows.
+-- MASTER EDITS — Hardened Single-Admin Supabase SQL Schema
+-- Locked strictly to: asusinhaasusinha898@gmail.com (confirmed account only)
 -- ============================================================================
 
--- 1. Tables
+-- PART 1: TABLES & HARDENED CONSTRAINTS
 create table if not exists public.admin_users (
   email text primary key,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint admin_users_owner_only check (lower(email) = 'asusinhaasusinha898@gmail.com')
 );
 
 create table if not exists public.site_settings (
@@ -29,7 +28,7 @@ create table if not exists public.site_settings (
   instagram_url text not null default 'https://instagram.com/masteredits.studio',
   youtube_url text not null default 'https://youtube.com/@mastereditsstudio',
   twitter_url text not null default 'https://x.com/mastereditsstudio',
-  footer_description text not null default 'A creative video editing studio crafting high-retention Reels, performance UGC ads, product commercials, and cinematic brand films for ambitious creators and brands.',
+  footer_description text not null default 'A creative video editing studio crafting high-retention Reels, performance UGC ads, product commercials, and cinematic brand films.',
   copyright_text text not null default '© 2026 MASTER EDITS. All rights reserved.',
   updated_at timestamptz not null default now()
 );
@@ -61,7 +60,11 @@ create table if not exists public.projects (
   is_featured boolean not null default false,
   display_order integer not null default 0,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint projects_no_social_redirect check (
+    video_url = ''
+    or video_url !~* '(whatsapp\.com|wa\.me|instagram\.com|facebook\.com|fb\.com|fb\.watch|tiktok\.com|twitter\.com|x\.com|youtube\.com|youtu\.be|t\.me|telegram\.me)'
+  )
 );
 
 create table if not exists public.ad_slots (
@@ -76,7 +79,8 @@ create table if not exists public.ad_slots (
   is_enabled boolean not null default true,
   embed_code text not null default '',
   ad_link_url text not null default '',
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint ad_slots_safe_link check (ad_link_url = '' or ad_link_url ~* '^https?://')
 );
 
 create table if not exists public.contact_messages (
@@ -86,10 +90,11 @@ create table if not exists public.contact_messages (
   project_type text not null,
   message text not null,
   status text not null default 'new',
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint contact_messages_status_check check (status in ('new', 'read', 'replied', 'archived'))
 );
 
--- 2. Admin verification helper (only confirmed emails listed in admin_users)
+-- PART 2: SINGLE-ADMIN LOCK FUNCTION
 create or replace function public.is_admin()
 returns boolean
 language sql
@@ -103,25 +108,17 @@ as $$
     join public.admin_users a on lower(a.email) = lower(u.email)
     where u.id = auth.uid()
       and u.email_confirmed_at is not null
+      and lower(u.email) = 'asusinhaasusinha898@gmail.com'
   );
 $$;
 
+revoke all on function public.is_admin() from public;
 grant execute on function public.is_admin() to anon, authenticated;
 
--- 3. Block social media / WhatsApp URLs inside portfolio projects.video_url
-alter table public.projects
-  drop constraint if exists projects_no_social_redirect;
+-- Hide admin_users table completely from client API reads/writes
+revoke all on table public.admin_users from anon, authenticated;
 
-alter table public.projects
-  add constraint projects_no_social_redirect
-  check (
-    video_url = ''
-    or (
-      video_url !~* '(whatsapp\.com|wa\.me|instagram\.com|facebook\.com|fb\.com|fb\.watch|tiktok\.com|twitter\.com|x\.com|youtube\.com|youtu\.be|t\.me|telegram\.me)'
-    )
-  ) not valid;
-
--- 4. Enable Row Level Security (RLS) on all tables
+-- PART 3: ROW LEVEL SECURITY (RLS) & STORAGE LOCK
 alter table public.admin_users enable row level security;
 alter table public.site_settings enable row level security;
 alter table public.services enable row level security;
@@ -129,132 +126,80 @@ alter table public.projects enable row level security;
 alter table public.ad_slots enable row level security;
 alter table public.contact_messages enable row level security;
 
--- admin_users: admin can read only; manage from Supabase Dashboard/SQL Editor
 drop policy if exists "admin_users_admin_read" on public.admin_users;
-create policy "admin_users_admin_read"
-  on public.admin_users for select
-  to authenticated
-  using (public.is_admin());
+create policy "admin_users_deny_all" on public.admin_users
+  for all to anon, authenticated using (false) with check (false);
 
--- site_settings: public read, admin write
 drop policy if exists "site_settings_public_read" on public.site_settings;
-create policy "site_settings_public_read"
-  on public.site_settings for select
-  to anon, authenticated
-  using (true);
-
+create policy "site_settings_public_read" on public.site_settings
+  for select to anon, authenticated using (true);
 drop policy if exists "site_settings_admin_write" on public.site_settings;
-create policy "site_settings_admin_write"
-  on public.site_settings for all
-  to authenticated
-  using (public.is_admin())
-  with check (public.is_admin());
+create policy "site_settings_admin_write" on public.site_settings
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- services: public read active (admin reads all), admin write
 drop policy if exists "services_public_read" on public.services;
-create policy "services_public_read"
-  on public.services for select
-  to anon, authenticated
-  using (is_active = true or public.is_admin());
-
+create policy "services_public_read" on public.services
+  for select to anon, authenticated using (is_active = true or public.is_admin());
 drop policy if exists "services_admin_write" on public.services;
-create policy "services_admin_write"
-  on public.services for all
-  to authenticated
-  using (public.is_admin())
-  with check (public.is_admin());
+create policy "services_admin_write" on public.services
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- projects: public read, admin write
 drop policy if exists "projects_public_read" on public.projects;
-create policy "projects_public_read"
-  on public.projects for select
-  to anon, authenticated
-  using (true);
-
+create policy "projects_public_read" on public.projects
+  for select to anon, authenticated using (true);
 drop policy if exists "projects_admin_write" on public.projects;
-create policy "projects_admin_write"
-  on public.projects for all
-  to authenticated
-  using (public.is_admin())
-  with check (public.is_admin());
+create policy "projects_admin_write" on public.projects
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- ad_slots: public read, admin write
 drop policy if exists "ad_slots_public_read" on public.ad_slots;
-create policy "ad_slots_public_read"
-  on public.ad_slots for select
-  to anon, authenticated
-  using (true);
-
+create policy "ad_slots_public_read" on public.ad_slots
+  for select to anon, authenticated using (true);
 drop policy if exists "ad_slots_admin_write" on public.ad_slots;
-create policy "ad_slots_admin_write"
-  on public.ad_slots for all
-  to authenticated
-  using (public.is_admin())
-  with check (public.is_admin());
+create policy "ad_slots_admin_write" on public.ad_slots
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
--- contact_messages: public INSERT only with validation, admin SELECT/UPDATE/DELETE
 drop policy if exists "contact_messages_public_insert" on public.contact_messages;
-create policy "contact_messages_public_insert"
-  on public.contact_messages for insert
-  to anon, authenticated
+create policy "contact_messages_public_insert" on public.contact_messages
+  for insert to anon, authenticated
   with check (
     char_length(trim(name)) between 2 and 120
     and char_length(trim(email)) between 5 and 180
-    and position('@' in email) > 1
+    and email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'
     and char_length(trim(message)) between 10 and 4000
     and status = 'new'
   );
-
 drop policy if exists "contact_messages_admin_read" on public.contact_messages;
-create policy "contact_messages_admin_read"
-  on public.contact_messages for select
-  to authenticated
-  using (public.is_admin());
-
+create policy "contact_messages_admin_read" on public.contact_messages
+  for select to authenticated using (public.is_admin());
 drop policy if exists "contact_messages_admin_update" on public.contact_messages;
-create policy "contact_messages_admin_update"
-  on public.contact_messages for update
-  to authenticated
-  using (public.is_admin())
-  with check (public.is_admin());
-
+create policy "contact_messages_admin_update" on public.contact_messages
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
 drop policy if exists "contact_messages_admin_delete" on public.contact_messages;
-create policy "contact_messages_admin_delete"
-  on public.contact_messages for delete
-  to authenticated
-  using (public.is_admin());
+create policy "contact_messages_admin_delete" on public.contact_messages
+  for delete to authenticated using (public.is_admin());
 
--- 5. Storage bucket "media" for thumbnails, creator photos & direct video clips
-insert into storage.buckets (id, name, public)
-values ('media', 'media', true)
-on conflict (id) do update set public = true;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('media', 'media', true, 5242880, array['image/jpeg','image/png','image/webp','image/gif'])
+on conflict (id) do update
+  set public = true,
+      file_size_limit = 5242880,
+      allowed_mime_types = array['image/jpeg','image/png','image/webp','image/gif'];
 
 drop policy if exists "media_public_read" on storage.objects;
-create policy "media_public_read"
-  on storage.objects for select
-  to anon, authenticated
-  using (bucket_id = 'media');
-
+create policy "media_public_read" on storage.objects
+  for select to anon, authenticated using (bucket_id = 'media');
 drop policy if exists "media_admin_insert" on storage.objects;
-create policy "media_admin_insert"
-  on storage.objects for insert
-  to authenticated
-  with check (bucket_id = 'media' and public.is_admin());
-
+create policy "media_admin_insert" on storage.objects
+  for insert to authenticated with check (bucket_id = 'media' and public.is_admin());
 drop policy if exists "media_admin_update" on storage.objects;
-create policy "media_admin_update"
-  on storage.objects for update
-  to authenticated
-  using (bucket_id = 'media' and public.is_admin())
+create policy "media_admin_update" on storage.objects
+  for update to authenticated using (bucket_id = 'media' and public.is_admin())
   with check (bucket_id = 'media' and public.is_admin());
-
 drop policy if exists "media_admin_delete" on storage.objects;
-create policy "media_admin_delete"
-  on storage.objects for delete
-  to authenticated
-  using (bucket_id = 'media' and public.is_admin());
+create policy "media_admin_delete" on storage.objects
+  for delete to authenticated using (bucket_id = 'media' and public.is_admin());
 
--- 6. Seed initial admin email, settings, 8 services, 12 projects, 11 ad slots
+-- PART 4: SEED ADMIN, SETTINGS & 8 SERVICES
 insert into public.admin_users (email)
 values ('asusinhaasusinha898@gmail.com')
 on conflict (email) do nothing;
@@ -276,6 +221,7 @@ select * from (values
 ) as s(title, icon, description, deliverable, display_order, is_active)
 where not exists (select 1 from public.services limit 1);
 
+-- PART 5: SEED 12 PORTFOLIO PROJECTS (NO SOCIAL / WHATSAPP LINKS)
 insert into public.projects (slug, title, category, client_name, duration, summary, thumbnail_url, video_url, visual_theme, aspect_ratio, is_featured, display_order)
 values
   ('midnight-drift-campaign', 'Midnight Apex Drive', 'Reels', 'Veloce Motors', '0:28', 'High-tempo automotive launch reel featuring beat-synced speed ramps, wet-asphalt color grading, and layered engine foley.', '/src/assets/images/portfolio_reel_urban_1798206115689.jpg', '', 'violet-cinema', '4:3', true, 1),
@@ -292,6 +238,7 @@ values
   ('horizon-summit-cinema-recap', 'Design Summit Aftermovie', 'Cinematic Edits', 'Forma Global', '2:05', 'Multi-camera conference recap weaving keynote soundbites with atmospheric crowd B-roll and clean lower-third titles.', '', '', 'timeline-slate', '4:3', false, 12)
 on conflict (slug) do nothing;
 
+-- PART 6: SEED 11 ADSTERRA 728x90 SLOTS
 insert into public.ad_slots (slot_key, slot_number, name, placement_description, format_label, width_hint, height_hint, is_enabled, embed_code, ad_link_url)
 values
   ('header-top-banner', 1, 'Header Top Banner', 'Positioned directly beneath the sticky navigation bar before the hero.', 'Banner 728 × 90', 728, 90, true, '', ''),
@@ -306,18 +253,3 @@ values
   ('footer-advertisement', 10, 'Footer Advertisement', 'Discreet footer placement cleanly separated from navigation and legal links.', 'Banner 728 × 90', 728, 90, true, '', ''),
   ('explore-work-banner', 11, 'Explore My Work Banner', 'Shown in a clean, dismissible sponsored dialog with an instant Continue to Portfolio button when visitors click Explore My Work (only triggers when live ad code or link is added).', 'Banner 728 × 90', 728, 90, true, '', '')
 on conflict (slot_key) do nothing;
-
--- 7. Clean up any previously saved social media / YouTube / WhatsApp links in existing databases
-update public.projects
-set video_url = '',
-    updated_at = now()
-where video_url ~* '(whatsapp\.com|wa\.me|instagram\.com|facebook\.com|fb\.com|fb\.watch|tiktok\.com|twitter\.com|x\.com|youtube\.com|youtu\.be|t\.me|telegram\.me)';
-
-update public.site_settings
-set whatsapp_number = '',
-    whatsapp_message = '',
-    updated_at = now()
-where key = 'main';
-
--- Validate constraint now that all rows are clean
-alter table public.projects validate constraint projects_no_social_redirect;

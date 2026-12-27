@@ -166,14 +166,17 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
     }
   }, [showToast]);
 
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState<number>(0);
+
   const verifyUserSession = useCallback(
     async (user: User | null, isActive: () => boolean) => {
       if (!isActive()) return;
-      setAdminUser(user);
-      setAuthReady(true);
 
       if (!user) {
+        setAdminUser(null);
         setRole(null);
+        setAuthReady(true);
         setRoleChecking(false);
         return;
       }
@@ -183,14 +186,27 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
       try {
         const isAdmin = await checkIsCurrentUserAdmin();
         if (!isActive()) return;
-        const userRole = isAdmin ? 'admin' : 'viewer';
-        setRole(userRole);
-        if (userRole === 'admin') {
-          await loadOverview();
+        if (!isAdmin) {
+          await supabase.auth.signOut();
+          if (!isActive()) return;
+          setAdminUser(null);
+          setRole(null);
+          setAuthReady(true);
+          setAuthError('Access denied. Only the authorized studio administrator can sign in.');
+          return;
         }
+        setAdminUser(user);
+        setRole('admin');
+        setAuthReady(true);
+        setFailedAttempts(0);
+        setLockedUntil(0);
+        await loadOverview();
       } catch (err) {
+        await supabase.auth.signOut().catch(() => undefined);
         if (!isActive()) return;
-        setRole('denied');
+        setAdminUser(null);
+        setRole(null);
+        setAuthReady(true);
         setAuthError(
           err instanceof Error
             ? err.message
@@ -233,6 +249,13 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
     if (signingIn) return;
     setAuthError('');
 
+    const now = Date.now();
+    if (lockedUntil > now) {
+      const waitSec = Math.ceil((lockedUntil - now) / 1000);
+      setAuthError(`Too many failed attempts. Please wait ${waitSec} seconds before retrying.`);
+      return;
+    }
+
     const email = loginEmail.trim();
     if (!email || !loginPassword) {
       setAuthError('Please enter both your admin email and password.');
@@ -246,7 +269,15 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
         password: loginPassword,
       });
       if (error) {
-        setAuthError(formatSupabaseAuthError(error));
+        const nextAttempts = failedAttempts + 1;
+        setFailedAttempts(nextAttempts);
+        if (nextAttempts >= 5) {
+          setLockedUntil(Date.now() + 30_000);
+          setFailedAttempts(0);
+          setAuthError('Too many failed attempts. Please wait 30 seconds and try again.');
+        } else {
+          setAuthError(formatSupabaseAuthError(error));
+        }
       } else {
         setLoginPassword('');
       }
