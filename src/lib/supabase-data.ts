@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase, supabaseAnonKey, supabaseUrl } from './supabase';
 import { isBlockedSocialOrWhatsAppUrl } from './media';
 import {
   DEFAULT_SITE_SETTINGS,
@@ -218,7 +218,29 @@ export async function submitContactMessage(input: {
 // Admin authorization & overview
 // ---------------------------------------------------------------------------
 
-export async function checkIsCurrentUserAdmin(): Promise<boolean> {
+export async function checkIsCurrentUserAdmin(accessToken?: string): Promise<boolean> {
+  if (accessToken) {
+    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/is_admin`, {
+      method: 'POST',
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw new Error(
+        text.includes('is_admin')
+          ? 'Database setup incomplete. Please run supabase/schema.sql in Supabase SQL Editor first.'
+          : text || `Admin check failed (${res.status}).`,
+      );
+    }
+    const result = await res.json();
+    return Boolean(result);
+  }
+
   const { data, error } = await supabase.rpc('is_admin');
   if (error) {
     throw new Error(

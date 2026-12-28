@@ -97,6 +97,8 @@ const EMPTY_SERVICE_FORM = {
 };
 
 export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardProps) {
+  const [sessionUser, setSessionUser] = useState<User | null>(null);
+  const [sessionToken, setSessionToken] = useState<string | null>(null);
   const [adminUser, setAdminUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [role, setRole] = useState<string | null>(null);
@@ -169,80 +171,101 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockedUntil, setLockedUntil] = useState<number>(0);
 
-  const verifyUserSession = useCallback(
-    async (user: User | null, isActive: () => boolean) => {
-      if (!isActive()) return;
-
-      if (!user) {
-        setAdminUser(null);
-        setRole(null);
-        setAuthReady(true);
-        setRoleChecking(false);
-        return;
-      }
-
-      setAuthError('');
-      setRoleChecking(true);
-      try {
-        const isAdmin = await checkIsCurrentUserAdmin();
-        if (!isActive()) return;
-        if (!isAdmin) {
-          await supabase.auth.signOut();
-          if (!isActive()) return;
-          setAdminUser(null);
-          setRole(null);
-          setAuthReady(true);
-          setAuthError('Access denied. Only the authorized studio administrator can sign in.');
-          return;
-        }
-        setAdminUser(user);
-        setRole('admin');
-        setAuthReady(true);
-        setFailedAttempts(0);
-        setLockedUntil(0);
-        await loadOverview();
-      } catch (err) {
-        await supabase.auth.signOut().catch(() => undefined);
-        if (!isActive()) return;
-        setAdminUser(null);
-        setRole(null);
-        setAuthReady(true);
-        setAuthError(
-          err instanceof Error
-            ? err.message
-            : 'Could not verify administrator permissions.',
-        );
-      } finally {
-        if (isActive()) setRoleChecking(false);
-      }
-    },
-    [loadOverview],
-  );
-
+  // Step 1: Subscribe to Supabase Auth state purely with synchronous React updates
+  // (never call async Supabase RPC/signOut inside onAuthStateChange to prevent auth-lock deadlocks).
   useEffect(() => {
     let active = true;
-    const isActive = () => active;
 
     supabase.auth
       .getSession()
       .then(({ data }) => {
-        verifyUserSession(data.session?.user ?? null, isActive);
+        if (!active) return;
+        setSessionUser(data.session?.user ?? null);
+        setSessionToken(data.session?.access_token ?? null);
+        setAuthReady(true);
       })
       .catch(() => {
         if (!active) return;
-        setAdminUser(null);
+        setSessionUser(null);
+        setSessionToken(null);
         setAuthReady(true);
       });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      verifyUserSession(session?.user ?? null, isActive);
+      if (!active) return;
+      setSessionUser(session?.user ?? null);
+      setSessionToken(session?.access_token ?? null);
+      setAuthReady(true);
     });
 
     return () => {
       active = false;
       listener.subscription.unsubscribe();
     };
-  }, [verifyUserSession]);
+  }, []);
+
+  // Step 2: Verify admin permissions outside the auth listener using the fresh access token
+  useEffect(() => {
+    if (!authReady) return;
+    let active = true;
+
+    if (!sessionUser || !sessionToken) {
+      setAdminUser(null);
+      setRole(null);
+      setRoleChecking(false);
+      return;
+    }
+
+    // If the signed-in account email has not been confirmed yet, surface exact fix
+    if (!sessionUser.email_confirmed_at) {
+      setAdminUser(null);
+      setRole(null);
+      setRoleChecking(false);
+      setAuthError(
+        'Your email is not confirmed yet. Open Supabase Dashboard → Authentication → Users, open your user, and confirm the email (or delete and recreate with "Auto Confirm User" checked).',
+      );
+      void supabase.auth.signOut().catch(() => undefined);
+      return;
+    }
+
+    setRoleChecking(true);
+    checkIsCurrentUserAdmin(sessionToken)
+      .then(async (isAdmin) => {
+        if (!active) return;
+        if (!isAdmin) {
+          setAdminUser(null);
+          setRole(null);
+          setAuthError('Access denied. Only the authorized studio administrator can sign in.');
+          await supabase.auth.signOut().catch(() => undefined);
+          return;
+        }
+        setAuthError('');
+        setAdminUser(sessionUser);
+        setRole('admin');
+        setFailedAttempts(0);
+        setLockedUntil(0);
+        setRoleChecking(false);
+        await loadOverview();
+      })
+      .catch(async (err) => {
+        if (!active) return;
+        setAdminUser(null);
+        setRole(null);
+        setAuthError(
+          err instanceof Error
+            ? err.message
+            : 'Could not verify administrator permissions.',
+        );
+        await supabase.auth.signOut().catch(() => undefined);
+      })
+      .finally(() => {
+        if (active) setRoleChecking(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authReady, sessionUser, sessionToken, loadOverview]);
 
   async function handleEmailSignIn(e: FormEvent) {
     e.preventDefault();
@@ -256,7 +279,7 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
       return;
     }
 
-    const email = loginEmail.trim();
+    const email = loginEmail.trim().toLowerCase();
     if (!email || !loginPassword) {
       setAuthError('Please enter both your admin email and password.');
       return;
@@ -264,7 +287,7 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
 
     setSigningIn(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password: loginPassword,
       });
@@ -280,6 +303,11 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
         }
       } else {
         setLoginPassword('');
+        if (data.session?.user && data.session.access_token) {
+          setSessionUser(data.session.user);
+          setSessionToken(data.session.access_token);
+          setAuthReady(true);
+        }
       }
     } catch (err) {
       setAuthError(formatSupabaseAuthError(err));
@@ -290,6 +318,8 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
 
   async function handleSignOut() {
     await supabase.auth.signOut();
+    setSessionUser(null);
+    setSessionToken(null);
     setAdminUser(null);
     setRole(null);
     setAuthError('');
