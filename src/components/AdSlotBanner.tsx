@@ -12,12 +12,13 @@ function buildIsolatedSrcDoc(embedCode: string): string {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base target="_blank" />
     <style>
       html, body {
         margin: 0;
         padding: 0;
         width: 100%;
-        height: 100%;
+        min-height: 100%;
         background: transparent;
         display: flex;
         align-items: center;
@@ -25,6 +26,10 @@ function buildIsolatedSrcDoc(embedCode: string): string {
         overflow: hidden;
         color: #e4e4e7;
         font-family: system-ui, sans-serif;
+      }
+      iframe, img {
+        max-width: 100%;
+        border: 0;
       }
     </style>
   </head>
@@ -43,6 +48,7 @@ export function AdSlotBanner({ slot, className = '' }: AdSlotBannerProps) {
   const hasLiveCode = trimmedCode.length > 0;
   const targetWidth = slot.widthHint || 728;
   const targetHeight = slot.heightHint || 90;
+  const isAboveFold = slot.slotNumber <= 2;
 
   return (
     <aside
@@ -61,20 +67,22 @@ export function AdSlotBanner({ slot, className = '' }: AdSlotBannerProps) {
         {hasLiveCode ? (
           <div className="relative flex w-full items-center justify-center overflow-x-auto overflow-y-hidden rounded-xl border border-white/10 bg-[#0d0d11]">
             <div
-              className="relative w-full"
+              className="relative mx-auto shrink-0"
               style={{
-                aspectRatio: `${targetWidth} / ${targetHeight}`,
-                maxWidth: `${targetWidth}px`,
-                minHeight: '60px',
+                width: `${targetWidth}px`,
+                height: `${targetHeight}px`,
+                maxWidth: '100%',
+                minWidth: `min(100%, ${targetWidth}px)`,
               }}
             >
               <iframe
                 title={`Sponsored ad - ${slot.name}`}
                 sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms"
-                referrerPolicy="no-referrer"
-                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                loading={isAboveFold ? 'eager' : 'lazy'}
                 srcDoc={buildIsolatedSrcDoc(trimmedCode)}
-                className="h-full w-full border-0"
+                style={{ width: '100%', height: `${targetHeight}px` }}
+                className="block border-0"
               />
             </div>
           </div>

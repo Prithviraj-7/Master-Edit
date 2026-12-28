@@ -1059,6 +1059,12 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
                 embed codes. Scripts run inside sandboxed iframes isolated from the site navigation
                 and admin session.
               </p>
+              <div className="mt-3 max-w-2xl rounded-xl border border-sky-400/25 bg-sky-500/10 px-4 py-3 text-xs leading-relaxed text-sky-100">
+                <strong>Important:</strong> Use <strong>Display Banner (728 × 90)</strong> or{' '}
+                <strong>Native Banner</strong> embed codes inside these slots. Global Popunder,
+                Vignette, or MultiTag scripts (like Monetag <code>tag.min.js</code>) do not render
+                a visible box inside banner slots.
+              </div>
             </div>
 
             <div className="space-y-4">
