@@ -325,11 +325,6 @@ export default function App() {
           onNavigateHome={() => navigate('/')}
         />
 
-        {/* AD SLOT 1: Header Top Banner */}
-        <div className="border-b border-white/[0.05] bg-[#080808] px-4 py-3 sm:px-6 lg:px-8">
-          <AdSlotBanner slot={adSlotByKey['header-top-banner']} />
-        </div>
-
         <main>
           {/* HERO SECTION */}
           <HeroSection

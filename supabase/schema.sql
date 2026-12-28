@@ -238,18 +238,17 @@ values
   ('horizon-summit-cinema-recap', 'Design Summit Aftermovie', 'Cinematic Edits', 'Forma Global', '2:05', 'Multi-camera conference recap weaving keynote soundbites with atmospheric crowd B-roll and clean lower-third titles.', '', '', 'timeline-slate', '4:3', false, 12)
 on conflict (slug) do nothing;
 
--- PART 6: SEED 11 ADSTERRA 728x90 SLOTS
+-- PART 6: SEED 10 ADSTERRA 728x90 SLOTS
 insert into public.ad_slots (slot_key, slot_number, name, placement_description, format_label, width_hint, height_hint, is_enabled, embed_code, ad_link_url)
 values
-  ('header-top-banner', 1, 'Header Top Banner', 'Positioned directly beneath the sticky navigation bar before the hero.', 'Banner 728 × 90', 728, 90, true, '', ''),
-  ('below-hero-banner', 2, 'Below Hero Banner', 'Displayed right underneath the hero metrics strip.', 'Banner 728 × 90', 728, 90, true, '', ''),
-  ('between-about-services', 3, 'Between About & Services', 'Centered editorial separator between the About and Services sections.', 'Banner 728 × 90', 728, 90, true, '', ''),
-  ('between-services-cards', 4, 'Between Services Cards', 'Banner placement inserted cleanly inside the services grid row break.', 'Banner 728 × 90', 728, 90, true, '', ''),
-  ('before-portfolio-section', 5, 'Before Portfolio Section', 'High-visibility strip above the portfolio filter bar.', 'Banner 728 × 90', 728, 90, true, '', ''),
-  ('between-portfolio-projects', 6, 'Between Portfolio Projects', 'Clean inline break between the first and second half of portfolio projects.', 'Banner 728 × 90', 728, 90, true, '', ''),
-  ('below-portfolio-section', 7, 'Below Portfolio Section', 'Follows the 12-project gallery showcase before Why Choose Us.', 'Banner 728 × 90', 728, 90, true, '', ''),
-  ('between-why-contact', 8, 'Between Why Choose Us & Contact', 'Separator banner placed between agency strengths and the client inquiry form.', 'Banner 728 × 90', 728, 90, true, '', ''),
-  ('above-footer-banner', 9, 'Above Footer Banner', 'Banner anchored directly above the site footer.', 'Banner 728 × 90', 728, 90, true, '', ''),
-  ('footer-advertisement', 10, 'Footer Advertisement', 'Discreet footer placement cleanly separated from navigation and legal links.', 'Banner 728 × 90', 728, 90, true, '', ''),
-  ('explore-work-banner', 11, 'Explore My Work Banner', 'Shown in a clean, dismissible sponsored dialog with an instant Continue to Portfolio button when visitors click Explore My Work (only triggers when live ad code or link is added).', 'Banner 728 × 90', 728, 90, true, '', '')
+  ('below-hero-banner', 1, 'Below Hero Banner', 'Displayed right underneath the hero metrics strip.', 'Banner 728 × 90', 728, 90, true, '', ''),
+  ('between-about-services', 2, 'Between About & Services', 'Centered editorial separator between the About and Services sections.', 'Banner 728 × 90', 728, 90, true, '', ''),
+  ('between-services-cards', 3, 'Between Services Cards', 'Banner placement inserted cleanly inside the services grid row break.', 'Banner 728 × 90', 728, 90, true, '', ''),
+  ('before-portfolio-section', 4, 'Before Portfolio Section', 'High-visibility strip above the portfolio filter bar.', 'Banner 728 × 90', 728, 90, true, '', ''),
+  ('between-portfolio-projects', 5, 'Between Portfolio Projects', 'Clean inline break between the first and second half of portfolio projects.', 'Banner 728 × 90', 728, 90, true, '', ''),
+  ('below-portfolio-section', 6, 'Below Portfolio Section', 'Follows the 12-project gallery showcase before Why Choose Us.', 'Banner 728 × 90', 728, 90, true, '', ''),
+  ('between-why-contact', 7, 'Between Why Choose Us & Contact', 'Separator banner placed between agency strengths and the client inquiry form.', 'Banner 728 × 90', 728, 90, true, '', ''),
+  ('above-footer-banner', 8, 'Above Footer Banner', 'Banner anchored directly above the site footer.', 'Banner 728 × 90', 728, 90, true, '', ''),
+  ('footer-advertisement', 9, 'Footer Advertisement', 'Discreet footer placement cleanly separated from navigation and legal links.', 'Banner 728 × 90', 728, 90, true, '', ''),
+  ('explore-work-banner', 10, 'Explore My Work Banner', 'Shown in a clean, dismissible sponsored dialog with an instant Continue to Portfolio button when visitors click Explore My Work (only triggers when live ad code or link is added).', 'Banner 728 × 90', 728, 90, true, '', '')
 on conflict (slot_key) do nothing;

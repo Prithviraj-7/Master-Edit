@@ -281,20 +281,8 @@ export const INITIAL_PROJECTS = [
 
 export const INITIAL_AD_SLOTS = [
   {
-    slotKey: 'header-top-banner',
-    slotNumber: 1,
-    name: 'Header Top Banner',
-    placementDescription: 'Positioned directly beneath the sticky navigation bar before the hero.',
-    formatLabel: 'Banner 728 × 90',
-    widthHint: 728,
-    heightHint: 90,
-    isEnabled: true,
-    embedCode: '',
-    adLinkUrl: '',
-  },
-  {
     slotKey: 'below-hero-banner',
-    slotNumber: 2,
+    slotNumber: 1,
     name: 'Below Hero Banner',
     placementDescription: 'Displayed right underneath the hero metrics strip.',
     formatLabel: 'Banner 728 × 90',
@@ -306,7 +294,7 @@ export const INITIAL_AD_SLOTS = [
   },
   {
     slotKey: 'between-about-services',
-    slotNumber: 3,
+    slotNumber: 2,
     name: 'Between About & Services',
     placementDescription: 'Centered editorial separator between the About and Services sections.',
     formatLabel: 'Banner 728 × 90',
@@ -318,7 +306,7 @@ export const INITIAL_AD_SLOTS = [
   },
   {
     slotKey: 'between-services-cards',
-    slotNumber: 4,
+    slotNumber: 3,
     name: 'Between Services Cards',
     placementDescription: 'Banner placement inserted cleanly inside the services grid row break.',
     formatLabel: 'Banner 728 × 90',
@@ -330,7 +318,7 @@ export const INITIAL_AD_SLOTS = [
   },
   {
     slotKey: 'before-portfolio-section',
-    slotNumber: 5,
+    slotNumber: 4,
     name: 'Before Portfolio Section',
     placementDescription: 'High-visibility strip above the portfolio filter bar.',
     formatLabel: 'Banner 728 × 90',
@@ -342,7 +330,7 @@ export const INITIAL_AD_SLOTS = [
   },
   {
     slotKey: 'between-portfolio-projects',
-    slotNumber: 6,
+    slotNumber: 5,
     name: 'Between Portfolio Projects',
     placementDescription: 'Clean inline break between the first and second half of portfolio projects.',
     formatLabel: 'Banner 728 × 90',
@@ -354,7 +342,7 @@ export const INITIAL_AD_SLOTS = [
   },
   {
     slotKey: 'below-portfolio-section',
-    slotNumber: 7,
+    slotNumber: 6,
     name: 'Below Portfolio Section',
     placementDescription: 'Follows the 12-project gallery showcase before Why Choose Us.',
     formatLabel: 'Banner 728 × 90',
@@ -366,7 +354,7 @@ export const INITIAL_AD_SLOTS = [
   },
   {
     slotKey: 'between-why-contact',
-    slotNumber: 8,
+    slotNumber: 7,
     name: 'Between Why Choose Us & Contact',
     placementDescription: 'Separator banner placed between agency strengths and the client inquiry form.',
     formatLabel: 'Banner 728 × 90',
@@ -378,7 +366,7 @@ export const INITIAL_AD_SLOTS = [
   },
   {
     slotKey: 'above-footer-banner',
-    slotNumber: 9,
+    slotNumber: 8,
     name: 'Above Footer Banner',
     placementDescription: 'Banner anchored directly above the site footer.',
     formatLabel: 'Banner 728 × 90',
@@ -390,7 +378,7 @@ export const INITIAL_AD_SLOTS = [
   },
   {
     slotKey: 'footer-advertisement',
-    slotNumber: 10,
+    slotNumber: 9,
     name: 'Footer Advertisement',
     placementDescription: 'Discreet footer placement cleanly separated from navigation and legal links.',
     formatLabel: 'Banner 728 × 90',
@@ -402,7 +390,7 @@ export const INITIAL_AD_SLOTS = [
   },
   {
     slotKey: 'explore-work-banner',
-    slotNumber: 11,
+    slotNumber: 10,
     name: 'Explore My Work Banner',
     placementDescription:
       'Shown in a clean, dismissible sponsored dialog with an instant Continue to Portfolio button when visitors click Explore My Work (only triggers when live ad code is added).',

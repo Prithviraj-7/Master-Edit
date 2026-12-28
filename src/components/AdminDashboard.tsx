@@ -695,7 +695,7 @@ export function AdminDashboard({ onBackToSite, onDataUpdated }: AdminDashboardPr
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'projects', label: 'Portfolio', icon: Film },
     { id: 'services', label: 'Services', icon: Wrench },
-    { id: 'ads', label: `Ad Slots (${adSlots.length || 11})`, icon: Megaphone },
+    { id: 'ads', label: `Ad Slots (${adSlots.length || 10})`, icon: Megaphone },
     { id: 'messages', label: `Messages${unreadCount > 0 ? ` (${unreadCount})` : ''}`, icon: Inbox },
     { id: 'settings', label: 'Site Content', icon: Settings },
   ];

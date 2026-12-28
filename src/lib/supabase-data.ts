@@ -163,7 +163,10 @@ export async function fetchPublicBootstrap(): Promise<PublicBootstrapResponse> {
 
   const adSlots =
     Array.isArray(adSlotsRes.data) && adSlotsRes.data.length > 0
-      ? adSlotsRes.data.map((r) => mapAdSlotRow(r as Record<string, unknown>))
+      ? adSlotsRes.data
+          .map((r) => mapAdSlotRow(r as Record<string, unknown>))
+          .filter((slot) => slot.slotKey !== 'header-top-banner')
+          .map((slot, index) => ({ ...slot, slotNumber: index + 1 }))
       : INITIAL_AD_SLOTS.map((a, i) => ({ id: i + 1, ...a }));
 
   return { settings, services, projects, adSlots };
@@ -293,9 +296,10 @@ export async function fetchAdminOverview() {
     services: (servicesRes.data || []).map((r) =>
       mapServiceRow(r as Record<string, unknown>),
     ),
-    adSlots: (adSlotsRes.data || []).map((r) =>
-      mapAdSlotRow(r as Record<string, unknown>),
-    ),
+    adSlots: (adSlotsRes.data || [])
+      .map((r) => mapAdSlotRow(r as Record<string, unknown>))
+      .filter((slot) => slot.slotKey !== 'header-top-banner')
+      .map((slot, index) => ({ ...slot, slotNumber: index + 1 })),
     messages: (messagesRes.data || []).map((r) =>
       mapMessageRow(r as Record<string, unknown>),
     ),
